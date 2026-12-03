@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>mTRIM — Maquettes détaillées (Flat Mat Design)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;background:#0b0b0d;color:#eee;-webkit-font-smoothing:antialiased}
+.top{padding:14px 24px 6px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.top h1{font-size:18px;font-weight:700}.top .sub0{color:#999;font-size:12px}
+.nav{display:flex;gap:6px;padding:8px 24px 10px;flex-wrap:wrap;align-items:center}
+.nav button{background:#222;color:#eee;border:0;padding:6px 13px;border-radius:999px;font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.nav button:hover{background:#2d2d33}
+.nav button.on{background:#0a84ff;color:#fff;font-weight:600}
+.nav .seg{margin-left:auto;display:inline-flex;background:#222;border-radius:999px;padding:3px}
+.nav .seg button{padding:4px 12px;background:none;color:#ccc}
+.nav .seg button.on{background:#444;color:#fff}
+.stage{padding:4px 24px 36px;overflow-x:auto}
+.screen{display:none}.screen.on{display:block}
+
+/* ===== Jetons Flat Mat Design (Socle 30/11/2026) ===== */
+.theme-root[data-th=sombre]{
+  --bg:#131316;--win:#1c1c1f;--solid:#232327;--solid2:#2c2c31;
+  --fill:rgba(255,255,255,.08);--fill-on:rgba(255,255,255,.15);
+  --sep:rgba(255,255,255,.09);--scrim:rgba(0,0,0,.38);
+  --t:#f5f5f7;--t2:rgba(235,235,245,.62);--t3:rgba(235,235,245,.36);
+  --acc:#0a84ff;--onacc:#fff;--m:#2dd4bf;
+  --ok:#30d158;--warn:#ff9f0a;--danger:#ff453a;--vio:#bf5af2;
+  --sh:0 22px 56px rgba(0,0,0,.5);--sh-float:0 14px 36px rgba(0,0,0,.38);
+}
+.theme-root[data-th=clair]{
+  --bg:#ece3d0;--win:#f7f1e3;--solid:#f7f1e3;--solid2:#fbf7ec;
+  --fill:#e1d6bd;--fill-on:#dbcdae;
+  --sep:#d6c9ab;--scrim:rgba(43,38,25,.24);
+  --t:#2b2619;--t2:#5c533d;--t3:rgba(43,38,25,.42);
+  --acc:#0369a1;--onacc:#fff;--m:#0f766e;
+  --ok:#276038;--warn:#764b06;--danger:#9e2c1b;--vio:#7c3aed;
+  --sh:0 18px 46px rgba(43,38,25,.22);--sh-float:0 14px 34px rgba(43,38,25,.22);
+}
+
+/* ===== Fenêtre principale 1280x800 (zéro chevauchement) ===== */
+.win{
+  width:1280px;height:780px;display:grid;
+  grid-template-columns:236px minmax(0,1fr) 324px;grid-template-rows:48px minmax(0,1fr);
+  overflow:hidden;position:relative;
+  background:var(--bg);color:var(--t);border-radius:12px;box-shadow:var(--sh);
+  font-size:12.5px;border:1px solid var(--sep);
+}
+.bar{
+  grid-column:1/4;display:flex;align-items:center;gap:12px;height:48px;padding:0 16px;
+  background:var(--win);border-bottom:1px solid var(--sep);min-width:0;
+}
+.lights{display:flex;gap:7px;flex:none}.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.brand{font-weight:700;font-size:15px;margin-left:8px;flex:none}.brand b{color:var(--m)}
+.finfo{margin-left:8px;color:var(--t2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.finfo b{color:var(--t);font-weight:600}
+.bar .r{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
+
+/* Composants Flat Mat */
+.btn{
+  background:var(--fill);color:var(--t);border:0;height:30px;padding:0 12px;
+  border-radius:8px;font:inherit;font-weight:500;white-space:nowrap;
+  display:inline-flex;gap:6px;align-items:center;justify-content:center;cursor:pointer;flex:none;
+}
+.btn:hover{background:var(--fill-on)}
+.btn.pri{background:var(--acc);color:var(--onacc);font-weight:600}
+.btn.wide{width:100%}.btn.lg{height:36px;font-size:13px}.btn.ico{width:30px;padding:0}
+.btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.h{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.card{
+  background:var(--solid);border:1px solid var(--sep);border-radius:12px;
+  padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;
+}
+.hh{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:20px}
+.sub{color:var(--t2);font-size:11.5px;line-height:1.38}
+.tag{
+  font-size:10.5px;font-weight:600;padding:0 8px;height:18px;line-height:18px;
+  border-radius:999px;background:var(--fill);color:var(--t2);white-space:nowrap;
+  display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;flex:none;
+}
+.tag.ok{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.tag.warn{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.tag.vio{background:color-mix(in srgb,var(--vio) 20%,transparent);color:var(--vio)}
+.tag.ac{background:var(--acc);color:var(--onacc)}
+kbd{
+  font:600 10.5px ui-monospace,Menlo,monospace;background:var(--fill);
+  border:1px solid var(--sep);border-radius:4px;padding:1px 5px;color:var(--t);
+  min-width:18px;text-align:center;display:inline-block;
+}
+.sw{width:36px;height:21px;border-radius:999px;background:var(--fill-on);position:relative;flex:none;border:0;cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff}
+.sw.on{background:var(--ok)}.sw.on::after{left:17px}
+.chip{
+  padding:0 10px;height:24px;line-height:24px;border-radius:999px;border:0;
+  background:var(--fill);color:var(--t);font:inherit;font-size:11px;font-weight:500;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;flex:none;
+}
+.chip.on{background:var(--acc);color:var(--onacc);font-weight:600}
+.chip .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.slid{height:5px;border-radius:99px;background:var(--fill-on);position:relative;flex:1}
+.slid i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:inherit}
+.slid u{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px;background:#fff;border-radius:50%;border:1px solid rgba(0,0,0,.22)}
+
+/* Colonne gauche */
+.side{
+  padding:14px 12px;display:flex;flex-direction:column;gap:6px;
+  background:var(--win);border-right:1px solid var(--sep);overflow:hidden;min-width:0;
+}
+.side .h{padding:0 4px 4px}
+.file{
+  display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;
+  padding:8px;border-radius:8px;min-width:0;
+}
+.file.on{background:var(--fill-on)}
+.fi{
+  width:34px;height:34px;border-radius:8px;display:grid;place-items:center;
+  font-weight:700;font-size:9.5px;background:var(--fill);color:var(--t);
+}
+.fn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs{color:var(--t2);font-size:11px;white-space:nowrap;margin-top:2px;font-variant-numeric:tabular-nums}
+.ftags{display:flex;justify-content:flex-end;gap:4px;margin-top:4px}
+.drop{
+  margin-top:auto;border:1.5px dashed var(--sep);border-radius:12px;
+  padding:12px 10px;text-align:center;color:var(--t2);font-size:11px;display:flex;flex-direction:column;gap:4px;
+}
+.drop b{color:var(--t);font-size:12px}
+
+/* Colonne centre : 720px (692px utiles, ZÉRO débordement) */
+.main{padding:14px;display:flex;flex-direction:column;gap:10px;overflow:hidden;min-width:0}
+.pv{
+  flex:1;min-height:0;background:#0c0c0e;border-radius:12px;
+  display:grid;place-items:center;overflow:hidden;position:relative;border:1px solid var(--sep);
+}
+.studio{
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  background:#14161c;
+}
+.studio svg{width:230px;height:172px;opacity:.92}
+.ov{
+  position:absolute;background:rgba(0,0,0,.62);color:#fff;font-size:11.5px;
+  padding:3px 10px;border-radius:999px;white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.ov.a{left:12px;top:12px}
+.ov.b{right:12px;top:12px;background:color-mix(in srgb,var(--ok) 82%,#000);font-weight:600}
+.ov.c{left:12px;bottom:12px;font:600 12.5px ui-monospace,Menlo,monospace}
+.ov.d{right:12px;bottom:12px}
+
+.tr{display:flex;align-items:center;gap:8px;height:36px;flex:none;min-width:0;overflow:hidden}
+.tc{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.tc small{font-size:11.5px;color:var(--t2);font-weight:500}
+.tb{width:32px;height:32px;border-radius:8px;background:var(--fill);border:0;display:grid;place-items:center;color:var(--t);flex:none}
+.tb.p{background:var(--acc);color:var(--onacc);width:40px}
+.tb svg{width:13px;height:13px;fill:currentColor}
+.tr-spacer{flex:1;min-width:8px}
+.tr-right{display:flex;gap:6px;align-items:center;flex:none}
+
+/* Timeline */
+.tw{background:var(--solid);border:1px solid var(--sep);border-radius:12px;padding:10px 12px 8px;position:relative;flex:none;min-width:0}
+.th{display:flex;align-items:center;gap:8px;height:24px;margin-bottom:6px;min-width:0}
+.th .zl{color:var(--t2);font-size:11px;white-space:nowrap}
+.th .zbox{width:84px;display:flex;align-items:center}
+.th .chips{margin-left:auto;display:flex;gap:5px;flex:none}
+.ruler{display:flex;justify-content:space-between;height:18px;font-size:10px;color:var(--t2);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--sep);margin-bottom:4px}
+.film{display:grid;grid-template-columns:repeat(12,1fr);gap:1px;height:32px;border-radius:4px;overflow:hidden;background:var(--fill);margin-bottom:4px}
+.film span{background:#232833;position:relative}
+.film span.cut{opacity:.35;background:#4a1c1c}
+.wv{display:flex;align-items:center;gap:2px;height:66px;padding:0 3px;background:var(--fill);border-radius:4px;position:relative;overflow:hidden}
+.wv i{flex:1;border-radius:1.5px;background:var(--m)}
+.wv i.sil{background:var(--danger);opacity:.38}.wv i.fil{background:var(--warn);opacity:.9}.wv i.rep{background:var(--vio);opacity:.85}
+.cutband{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--danger) 16%,transparent);border-left:1px solid rgba(255,69,58,.5);border-right:1px solid rgba(255,69,58,.5)}
+.cutband.fil{background:color-mix(in srgb,var(--warn) 20%,transparent);border-color:color-mix(in srgb,var(--warn) 70%,transparent)}
+.cutband.rep{background:color-mix(in srgb,var(--vio) 20%,transparent);border-color:color-mix(in srgb,var(--vio) 70%,transparent)}
+.playhead{position:absolute;top:36px;bottom:34px;left:37%;width:2px;background:var(--danger)}
+.playhead::before{content:"04:12,4";position:absolute;top:-16px;left:50%;transform:translateX(-50%);background:var(--danger);color:#fff;font:600 9.5px ui-monospace,Menlo,monospace;padding:1px 6px;border-radius:4px;white-space:nowrap}
+.legend2{display:flex;gap:12px;color:var(--t2);font-size:10.5px;margin-top:8px;padding-top:7px;border-top:1px solid var(--sep);white-space:nowrap}
+.legend2 span{display:inline-flex;gap:5px;align-items:baseline}
+
+/* Colonne droite */
+.right{padding:14px 14px 14px 0;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+.rtabs{display:flex;background:var(--solid);border:1px solid var(--sep);border-radius:999px;padding:3px;gap:2px;flex:none}
+.rtabs span{flex:1;text-align:center;height:26px;line-height:26px;border-radius:999px;color:var(--t2);font-weight:600;font-size:12px}
+.rtabs span.on{background:var(--acc);color:var(--onacc)}
+.scroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.param{display:flex;align-items:center;gap:8px;min-height:24px}
+.param .l{color:var(--t2);font-size:11.5px;width:74px;flex:none}
+.param .v{font-size:11.5px;font-weight:600;color:var(--t);width:48px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.chips-wrap{display:flex;flex-wrap:wrap;gap:5px}
+
+/* Texte & Multicam */
+.search{background:var(--fill);border-radius:999px;height:30px;padding:0 12px;display:flex;align-items:center;color:var(--t2);font-size:12px}
+.trline{padding:8px 10px;border-radius:8px;background:var(--solid);border:1px solid var(--sep);font-size:12px;line-height:1.58}
+.trline .ts{font:600 10px ui-monospace,Menlo,monospace;color:var(--t2);margin-right:6px}
+.w-fil{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn);padding:0 4px;border-radius:4px;text-decoration:line-through;font-weight:600}
+.w-sil{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger);padding:0 4px;border-radius:4px;font-size:10.5px;font-weight:600}
+.w-rep{background:color-mix(in srgb,var(--vio) 20%,transparent);color:var(--vio);padding:0 4px;border-radius:4px;text-decoration:line-through}
+.camrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:8px;background:var(--solid);border:1px solid var(--sep)}
+.camdot{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:700;font-size:11px;color:#fff}
+
+/* Barre d'export */
+.exp{border-top:1px solid var(--sep);padding-top:9px;display:flex;flex-direction:column;gap:8px;flex:none}
+.targets{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--fill);padding:3px;border-radius:8px}
+.targets span{text-align:center;font-size:11px;font-weight:600;height:24px;line-height:24px;border-radius:6px;color:var(--t2)}
+.targets span.on{background:var(--acc);color:var(--onacc)}
+.sum{display:flex;justify-content:space-between;align-items:baseline;color:var(--t2);font-size:11.5px;font-variant-numeric:tabular-nums}
+.sum b{color:var(--t);font-weight:600}
+.exp-row{display:flex;gap:7px}
+
+/* État vide */
+.empty{grid-column:2/4;display:grid;place-items:center;padding:40px}
+.empty-box{
+  width:520px;padding:40px 32px;border:1.5px dashed var(--sep);border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;
+}
+.empty-ico{width:64px;height:64px;border-radius:16px;background:var(--fill);display:grid;place-items:center;font-size:26px;color:var(--m)}
+.empty-box h2{font-size:19px;font-weight:700}
+
+/* Feuille d'options d'export (surface flottante Flat Mat) */
+.veil{position:absolute;inset:48px 0 0 0;background:var(--scrim);display:grid;place-items:center;z-index:10}
+.sheet{
+  width:480px;background:var(--solid2);border:1px solid var(--sep);border-radius:20px;
+  padding:20px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--sh-float);
+}
+.sheet h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.choice{display:grid;grid-template-columns:18px 1fr;gap:10px;align-items:start;padding:9px 11px;border-radius:10px;background:var(--fill)}
+.choice.on{background:var(--fill-on)}
+.rd{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--t2);margin-top:2px}
+.choice.on .rd{border:5px solid var(--acc)}
+.row-kv{display:flex;justify-content:space-between;align-items:center;height:36px;padding:0 12px;border-radius:8px;background:var(--fill)}
+
+/* Fenêtre Réglages (620px, modèle Flat Mat) */
+.setwin{
+  width:620px;background:var(--bg);color:var(--t);border-radius:12px;
+  border:1px solid var(--sep);box-shadow:var(--sh);overflow:hidden;
+}
+.setbar{
+  height:74px;display:flex;align-items:center;gap:6px;padding:0 16px;
+  border-bottom:1px solid var(--sep);background:var(--bg);
+}
+.stab{
+  width:88px;height:52px;border-radius:12px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--t2);
+}
+.stab.on{background:var(--fill-on);color:var(--t);font-weight:600}
+.setbody{padding:20px;display:flex;flex-direction:column;gap:18px}
+.sgrp-h{font-size:12px;font-weight:600;color:var(--t2);margin:0 8px 6px}
+.sgrp{background:var(--fill);border-radius:12px;border:1px solid var(--sep);overflow:hidden}
+.srow{display:flex;justify-content:space-between;align-items:center;min-height:42px;padding:8px 14px;border-top:1px solid var(--sep)}
+.srow:first-child{border-top:0}
+.seg3{display:inline-flex;background:var(--fill);border-radius:999px;padding:2px;width:210px}
+.seg3 span{flex:1;text-align:center;height:24px;line-height:24px;border-radius:999px;font-size:11.5px;color:var(--t2)}
+.seg3 span.on{background:var(--acc);color:var(--onacc);font-weight:600}
+
+/* Fenêtre À propos (356px, modèle AboutWindow.swift) */
+.aboutwin{
+  width:356px;background:var(--bg);color:var(--t);border-radius:12px;
+  border:1px solid var(--sep);box-shadow:var(--sh);overflow:hidden;
+}
+.aboutbar{height:30px;background:var(--solid);border-bottom:1px solid var(--sep);display:flex;align-items:center;padding:0 12px}
+.aboutbody{padding:28px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.appicon{
+  width:84px;height:84px;border-radius:19px;background:#2dd4bf;
+  display:grid;place-items:center;color:#0b1c1a;font-size:34px;font-weight:800;
+}
+.about-name{font-size:17px;font-weight:700}.about-name b{color:var(--m)}
+.about-ver{font-size:12px;color:var(--t2);margin-top:-6px}
+.about-desc{font-size:12px;line-height:1.45;margin-top:6px}
+.about-auth{font-size:12px;font-weight:700}
+.about-mut{font-size:12px;color:var(--t2);line-height:1.4}
+.about-sup{font-size:12px;text-decoration:underline;margin-top:4px;cursor:pointer}
+</style></head><body>
+
+<div class="top">
+  <h1><span style="color:#2dd4bf">m</span>TRIM — Maquettes détaillées (Flat Mat Design)</h1>
+  <span class="sub0">7 écrans complets · Fenêtre 1280×780 (zéro chevauchement) · Sombre #131316 &amp; Clair sable #ece3d0</span>
+</div>
+
+<nav class="nav" id="nav">
+  <button data-s="s1" class="on">1 · Coupes (Principal)</button>
+  <button data-s="s2">2 · Texte</button>
+  <button data-s="s3">3 · Multicam</button>
+  <button data-s="s4">4 · État vide</button>
+  <button data-s="s5">5 · Options d'export</button>
+  <button data-s="s6">6 · Réglages</button>
+  <button data-s="s7">7 · À propos</button>
+  <span class="seg" id="thseg">
+    <button data-th="sombre" class="on">Sombre</button>
+    <button data-th="clair">Clair sable</button>
+  </span>
+</nav>
+
+<div class="stage theme-root" id="root" data-th="sombre">
+
+  <!-- ==================== 1. PRINCIPAL (COUPES) ==================== -->
+  <div class="screen on" id="s1">
+    <div class="win">
+      <div class="bar">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="brand"><b>m</b>TRIM</div>
+        <div class="finfo"><b>Interview_Studio_CamA.mov</b> · 3840×2160 · ProRes 422 · 25 ips · 18:42</div>
+        <div class="r">
+          <span class="tag ok">−6:18 retirés (−34 %)</span>
+          <span class="btn">Raccourcis <kbd>⌘/</kbd></span>
+          <span class="btn ico"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg></span>
+        </div>
+      </div>
+      <aside class="side">
+        <div class="h">Rushes · 3</div>
+        <div class="file on"><div class="fi">MOV</div><div style="min-width:0"><div class="fn">Interview_Studio_CamA.mov</div><div class="fs">18:42 · 4,2 Go</div><div class="ftags"><span class="tag ok">−34 %</span><span class="tag ac">Cam A</span></div></div></div>
+        <div class="file"><div class="fi">MOV</div><div style="min-width:0"><div class="fn">Interview_Studio_CamB.mov</div><div class="fs">18:42 · 3,8 Go</div><div class="ftags"><span class="tag">Sync +0,42 s</span><span class="tag">Cam B</span></div></div></div>
+        <div class="file"><div class="fi">WAV</div><div style="min-width:0"><div class="fn">Micro_Cravate_HF.wav</div><div class="fs">18:42 · 204 Mo</div><div class="ftags"><span class="tag ok">Maître</span></div></div></div>
+        <div class="drop"><b>Déposer des rushes</b><span>ou cliquer pour parcourir</span><span style="font-size:10px">MOV · MP4 · MKV · MXF · WAV · MP3</span></div>
+      </aside>
+      <main class="main">
+        <div class="pv">
+          <div class="studio"><svg viewBox="0 0 240 180" fill="none"><rect x="20" y="18" width="200" height="144" rx="12" fill="#1b202b" stroke="#2d3546"/><circle cx="120" cy="68" r="24" fill="#3a4559"/><path d="M74 148c4-28 22-44 46-44s42 16 46 44" fill="#323c4e"/><rect x="114" y="114" width="12" height="18" rx="6" fill="#2dd4bf" opacity=".85"/></svg></div>
+          <span class="ov a">Cam A · Micro_Cravate_HF.wav</span>
+          <span class="ov b">Parole · Segment 14 / 42</span>
+          <span class="ov c">04:12,4</span>
+          <span class="ov d">Image 6310 · 25 ips</span>
+        </div>
+        <div class="tr">
+          <div class="tc">04:12,4 <small>/ 18:42</small></div>
+          <span class="tb"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zm9.5 0L6.5 8l6 5z"/></svg></span>
+          <span class="tb p"><svg viewBox="0 0 16 16"><path d="M4.5 2.5l9 5.5-9 5.5z"/></svg></span>
+          <span class="tb"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3.5 3l6 5-6 5z"/></svg></span>
+          <div class="tr-spacer"></div>
+          <div class="tr-right">
+            <span class="chip on">Sauter les coupes</span>
+            <span class="btn">Garder <kbd>K</kbd></span>
+            <span class="btn">Couper <kbd>X</kbd></span>
+          </div>
+        </div>
+        <div class="tw">
+          <div class="th">
+            <span class="zl">Zoom</span>
+            <div class="zbox"><div class="slid"><i style="width:32%"></i><u style="left:32%"></u></div></div>
+            <span class="zl">4×</span>
+            <div class="chips">
+              <span class="chip"><i class="dot" style="background:var(--danger)"></i>Silences (38)</span>
+              <span class="chip"><i class="dot" style="background:var(--warn)"></i>Tics (19)</span>
+              <span class="chip"><i class="dot" style="background:var(--vio)"></i>Répétitions (5)</span>
+            </div>
+          </div>
+          <div class="ruler"><span>03:30</span><span>03:50</span><span>04:10</span><span>04:30</span><span>04:50</span><span>05:10</span></div>
+          <div class="film"><span></span><span class="cut"></span><span></span><span></span><span></span><span class="cut"></span><span></span><span></span><span class="cut"></span><span class="cut"></span><span></span><span></span></div>
+          <div class="wv" data-wave>
+            <div class="cutband" style="left:9%;width:9%"></div>
+            <div class="cutband fil" style="left:29%;width:4%"></div>
+            <div class="cutband" style="left:45%;width:7%"></div>
+            <div class="cutband rep" style="left:67%;width:14%"></div>
+          </div>
+          <div class="playhead"></div>
+          <div class="legend2"><span><kbd>Espace</kbd> Lecture</span><span><kbd>S</kbd> Sauter les coupes</span><span><kbd>K</kbd> Garder</span><span><kbd>X</kbd> Couper</span><span><kbd>←→</kbd> Image</span><span><kbd>⌘Z</kbd> Annuler</span></div>
+        </div>
+      </main>
+      <aside class="right">
+        <div class="rtabs"><span class="on">Coupes</span><span>Texte</span><span>Multicam</span></div>
+        <div class="scroll">
+          <div class="card">
+            <div class="hh"><b>Silences</b><div style="display:flex;align-items:center;gap:7px"><span class="tag ok">−4:52 · 38</span><span class="sw on"></span></div></div>
+            <div class="param"><span class="l">Seuil</span><div class="slid"><i style="width:55%"></i><u style="left:55%"></u></div><span class="v">−38 dB</span></div>
+            <div class="param"><span class="l">Durée mini</span><div class="slid"><i style="width:35%"></i><u style="left:35%"></u></div><span class="v">0,35 s</span></div>
+            <div class="param"><span class="l">Respiration</span><div class="slid"><i style="width:40%"></i><u style="left:40%"></u></div><span class="v">0,12 s</span></div>
+            <div class="sub">Mesure relative au bruit de fond (−51 dB). Aperçu instantané.</div>
+          </div>
+          <div class="card">
+            <div class="hh"><b>Tics de langage</b><div style="display:flex;align-items:center;gap:7px"><span class="tag warn">−0:38 · 19</span><span class="sw on"></span></div></div>
+            <div class="chips-wrap"><span class="chip on">euh</span><span class="chip on">hum</span><span class="chip on">du coup</span><span class="chip on">en fait</span><span class="chip">ben</span><span class="chip">voilà</span></div>
+            <div class="sub">SpeechAnalyzer macOS 26 (défaut) ou Whisper local.</div>
+          </div>
+          <div class="card">
+            <div class="hh"><b>Répétitions et prises</b><div style="display:flex;align-items:center;gap:7px"><span class="tag vio">−0:48 · 5</span><span class="sw on"></span></div></div>
+            <div class="sub">Repère les phrases recommencées et garde uniquement la dernière prise complète.</div>
+          </div>
+        </div>
+        <div class="exp">
+          <div class="targets"><span class="on">FCP</span><span>Resolve</span><span>Premiere</span><span>Vidéo</span></div>
+          <div class="sum"><span><b>1 timeline</b> · 42 segments</span><span>12:24 (−6:18)</span></div>
+          <div class="exp-row"><span class="btn pri wide lg">Exporter pour Final Cut (.fcpxml)</span><span class="btn lg ico"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg></span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== 2. TEXTE ==================== -->
+  <div class="screen" id="s2">
+    <div class="win">
+      <div class="bar">
+        <div class="lights"><i></i><i></i><i></i></div><div class="brand"><b>m</b>TRIM</div>
+        <div class="finfo"><b>Interview_Studio_CamA.mov</b> · Transcription locale · Français (SpeechAnalyzer)</div>
+        <div class="r"><span class="tag ok">−6:18 retirés (−34 %)</span><span class="btn">Raccourcis <kbd>⌘/</kbd></span></div>
+      </div>
+      <aside class="side">
+        <div class="h">Rushes · 3</div>
+        <div class="file on"><div class="fi">MOV</div><div style="min-width:0"><div class="fn">Interview_Studio_CamA.mov</div><div class="fs">18:42 · 4,2 Go</div><div class="ftags"><span class="tag ok">−34 %</span><span class="tag ac">Cam A</span></div></div></div>
+        <div class="file"><div class="fi">MOV</div><div style="min-width:0"><div class="fn">Interview_Studio_CamB.mov</div><div class="fs">18:42 · 3,8 Go</div><div class="ftags"><span class="tag">Sync +0,42 s</span></div></div></div>
+        <div class="file"><div class="fi">WAV</div><div style="min-width:0"><div class="fn">Micro_Cravate_HF.wav</div><div class="fs">18:42 · 204 Mo</div><div class="ftags"><span class="tag ok">Maître</span></div></div></div>
+        <div class="drop"><b>Déposer des rushes</b><span>ou cliquer pour parcourir</span></div>
+      </aside>
+      <main class="main">
+        <div class="pv"><div class="studio"><svg viewBox="0 0 240 180" fill="none"><rect x="20" y="18" width="200" height="144" rx="12" fill="#1b202b" stroke="#2d3546"/><circle cx="120" cy="68" r="24" fill="#3a4559"/><path d="M74 148c4-28 22-44 46-44s42 16 46 44" fill="#323c4e"/></svg></div>
+          <span class="ov a">Cam A · Micro_Cravate_HF.wav</span><span class="ov b">Parole · Segment 14 / 42</span><span class="ov c">04:12,4</span><span class="ov d">Image 6310 · 25 ips</span></div>
+        <div class="tr">
+          <div class="tc">04:12,4 <small>/ 18:42</small></div>
+          <span class="tb"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zm9.5 0L6.5 8l6 5z"/></svg></span>
+          <span class="tb p"><svg viewBox="0 0 16 16"><path d="M4.5 2.5l9 5.5-9 5.5z"/></svg></span>
+          <span class="tb"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3.5 3l6 5-6 5z"/></svg></span>
+          <div class="tr-spacer"></div>
+          <div class="tr-right"><span class="chip on">Sauter les coupes</span><span class="btn">Garder <kbd>K</kbd></span><span class="btn">Couper <kbd>X</kbd></span></div>
+        </div>
+        <div class="tw">
+          <div class="th"><span class="zl">Zoom</span><div class="zbox"><div class="slid"><i style="width:32%"></i><u style="left:32%"></u></div></div><span class="zl">4×</span>
+            <div class="chips"><span class="chip"><i class="dot" style="background:var(--danger)"></i>Silences (38)</span><span class="chip"><i class="dot" style="background:var(--warn)"></i>Tics (19)</span><span class="chip"><i class="dot" style="background:var(--vio)"></i>Répétitions (5)</span></div></div>
+          <div class="ruler"><span>03:30</span><span>03:50</span><span>04:10</span><span>04:30</span><span>04:50</span><span>05:10</span></div>
+          <div class="film"><span></span><span class="cut"></span><span></span><span></span><span></span><span class="cut"></span><span></span><span></span><span class="cut"></span><span class="cut"></span><span></span><span></span></div>
+          <div class="wv" data-wave></div>
+          <div class="legend2"><span><kbd>Espace</kbd> Lecture</span><span><kbd>S</kbd> Sauter les coupes</span><span><kbd>K</kbd> Garder</span><span><kbd>X</kbd> Couper</span></div>
+        </div>
+      </main>
+      <aside class="right">
+        <div class="rtabs"><span>Coupes</span><span class="on">Texte</span><span>Multicam</span></div>
+        <div class="search">⌕ Rechercher un mot ou un tic…</div>
+        <div class="scroll">
+          <div class="trline"><span class="ts">04:08</span>Bonjour à tous, <span class="w-fil">euh</span> aujourd'hui on va voir <span class="w-sil">1,4 s</span> comment monter deux fois plus vite sans toucher aux rushes d'origine.</div>
+          <div class="trline"><span class="ts">04:19</span><span class="w-rep">Le gros avantage de cette méthode, c'est que…</span> <span class="w-sil">0,8 s</span> Le vrai avantage de cette méthode, c'est que tout reste modifiable dans Final Cut ou Resolve.</div>
+          <div class="trline"><span class="ts">04:34</span>Et <span class="w-fil">du coup</span> vous gardez <span class="w-fil">en fait</span> le contrôle total sur chaque coupe, même sur un tournage multicam.</div>
+          <div class="card"><div class="hh"><b>Moteur actif</b><span class="tag">SpeechAnalyzer</span></div><div class="sub">Cliquez sur un passage barré pour le restaurer, ou sur un mot pour le couper.</div></div>
+        </div>
+        <div class="exp">
+          <div class="targets"><span class="on">FCP</span><span>Resolve</span><span>Premiere</span><span>Vidéo</span></div>
+          <div class="sum"><span><b>1 timeline</b> · 42 segments</span><span>12:24 (−6:18)</span></div>
+          <div class="exp-row"><span class="btn pri wide lg">Exporter pour Final Cut (.fcpxml)</span><span class="btn lg ico">⚙</span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== 3. MULTICAM ==================== -->
+  <div class="screen" id="s3">
+    <div class="win">
+      <div class="bar">
+        <div class="lights"><i></i><i></i><i></i></div><div class="brand"><b>m</b>TRIM</div>
+        <div class="finfo"><b>Groupe Multicam · 3 pistes synchronisées</b> · Maître : Micro_Cravate_HF.wav</div>
+        <div class="r"><span class="tag ok">Sync audio OK</span><span class="btn">Raccourcis <kbd>⌘/</kbd></span></div>
+      </div>
+      <aside class="side">
+        <div class="h">Rushes · 3</div>
+        <div class="file on"><div class="fi">MOV</div><div style="min-width:0"><div class="fn">Interview_Studio_CamA.mov</div><div class="fs">18:42 · 4,2 Go</div><div class="ftags"><span class="tag ac">Cam A</span></div></div></div>
+        <div class="file"><div class="fi">MOV</div><div style="min-width:0"><div class="fn">Interview_Studio_CamB.mov</div><div class="fs">18:42 · 3,8 Go</div><div class="ftags"><span class="tag">Cam B</span></div></div></div>
+        <div class="file"><div class="fi">WAV</div><div style="min-width:0"><div class="fn">Micro_Cravate_HF.wav</div><div class="fs">18:42 · 204 Mo</div><div class="ftags"><span class="tag ok">Maître</span></div></div></div>
+        <div class="drop"><b>Ajouter une caméra ou un micro</b><span>Synchronisation automatique</span></div>
+      </aside>
+      <main class="main">
+        <div class="pv">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;height:100%;padding:12px">
+            <div class="studio" style="border-radius:8px;border:2px solid var(--acc)"><span class="ov a">Cam A · Plan large (actif)</span></div>
+            <div class="studio" style="border-radius:8px;border:1px solid var(--sep)"><span class="ov a">Cam B · Plan serré (+0,420 s)</span></div>
+          </div>
+        </div>
+        <div class="tr">
+          <div class="tc">04:12,4 <small>/ 18:42</small></div>
+          <span class="tb"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zm9.5 0L6.5 8l6 5z"/></svg></span>
+          <span class="tb p"><svg viewBox="0 0 16 16"><path d="M4.5 2.5l9 5.5-9 5.5z"/></svg></span>
+          <span class="tb"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3.5 3l6 5-6 5z"/></svg></span>
+          <div class="tr-spacer"></div>
+          <div class="tr-right"><span class="chip on">Sauter les coupes</span><span class="btn">Garder <kbd>K</kbd></span><span class="btn">Couper <kbd>X</kbd></span></div>
+        </div>
+        <div class="tw">
+          <div class="th"><span class="zl">Multicam synchronisé</span><div class="chips"><span class="chip on">Pistes liées</span></div></div>
+          <div class="ruler"><span>03:30</span><span>03:50</span><span>04:10</span><span>04:30</span><span>04:50</span><span>05:10</span></div>
+          <div class="wv" data-wave></div>
+          <div class="legend2"><span><kbd>1</kbd> Cam A</span><span><kbd>2</kbd> Cam B</span><span><kbd>Espace</kbd> Lecture</span></div>
+        </div>
+      </main>
+      <aside class="right">
+        <div class="rtabs"><span>Coupes</span><span>Texte</span><span class="on">Multicam</span></div>
+        <div class="scroll">
+          <div class="card"><div class="hh"><b>Synchronisation audio</b><span class="tag ok">Calé (99 %)</span></div><div class="sub">Corrélation croisée sur l'enveloppe audio. Les coupes s'appliquent à l'identique sur toutes les pistes.</div></div>
+          <div class="camrow"><div class="camdot" style="background:#0a84ff">A</div><div style="min-width:0"><div class="fn">Interview_Studio_CamA.mov</div><div class="sub">Décalage 0,000 s</div></div><span class="tag">Vidéo</span></div>
+          <div class="camrow"><div class="camdot" style="background:#bf5af2">B</div><div style="min-width:0"><div class="fn">Interview_Studio_CamB.mov</div><div class="sub">Décalage +0,420 s</div></div><span class="tag">Vidéo</span></div>
+          <div class="camrow"><div class="camdot" style="background:#30d158">M</div><div style="min-width:0"><div class="fn">Micro_Cravate_HF.wav</div><div class="sub">Décalage −0,180 s · analyse</div></div><span class="tag ok">Maître</span></div>
+          <span class="btn wide">Recalculer la synchronisation</span>
+        </div>
+        <div class="exp">
+          <div class="targets"><span class="on">FCP</span><span>Resolve</span><span>Premiere</span><span>Vidéo</span></div>
+          <div class="sum"><span><b>1 timeline multicam</b> · 3 pistes</span><span>12:24</span></div>
+          <div class="exp-row"><span class="btn pri wide lg">Exporter pour Final Cut (.fcpxml)</span><span class="btn lg ico">⚙</span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== 4. ÉTAT VIDE ==================== -->
+  <div class="screen" id="s4">
+    <div class="win">
+      <div class="bar">
+        <div class="lights"><i></i><i></i><i></i></div><div class="brand"><b>m</b>TRIM</div>
+        <div class="r"><span class="btn">Raccourcis <kbd>⌘/</kbd></span><span class="btn ico">⚙</span></div>
+      </div>
+      <aside class="side">
+        <div class="h">Rushes · 0</div>
+        <div class="sub" style="padding:4px">Aucun fichier ouvert.</div>
+        <div class="drop"><b>Déposer des rushes</b><span>ou cliquer pour parcourir</span></div>
+      </aside>
+      <div class="empty">
+        <div class="empty-box">
+          <div class="empty-ico">✂</div>
+          <h2>Déposez vos rushes pour commencer</h2>
+          <p class="sub">mTRIM retire automatiquement les silences, tics de langage et prises ratées sur votre Mac, sans modifier vos originaux, puis exporte une timeline prête pour votre logiciel de montage.</p>
+          <span class="btn pri lg" style="padding:0 20px">Choisir des fichiers <kbd>⌘O</kbd></span>
+          <span class="sub" style="font-size:11px">MOV · MP4 · MKV · MXF · ProRes · WAV · MP3 · M4A · 100 % local</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. FEUILLE OPTIONS D'EXPORT ==================== -->
+  <div class="screen" id="s5">
+    <div class="win">
+      <div class="bar">
+        <div class="lights"><i></i><i></i><i></i></div><div class="brand"><b>m</b>TRIM</div>
+        <div class="finfo"><b>Interview_Studio_CamA.mov</b> · 18:42 → 12:24</div>
+      </div>
+      <aside class="side"><div class="h">Rushes · 3</div></aside>
+      <main class="main"></main>
+      <aside class="right"></aside>
+      <div class="veil">
+        <div class="sheet">
+          <h2>Options d'export</h2>
+          <div class="h">Destination</div>
+          <div class="choice on"><div class="rd"></div><div><b>Timeline de montage (recommandé)</b><div class="sub">Exporte un fichier projet (.fcpxml / .xml) pointant vers vos rushes d'origine. Instantané, 100 % modifiable.</div></div></div>
+          <div class="choice"><div class="rd"></div><div><b>Vidéo ou audio assemblé</b><div class="sub">Génère un fichier autonome (.mp4, .mov ou .wav) avec les coupes appliquées via FFmpeg (VideoToolbox matériel).</div></div></div>
+          <div class="h">Logiciel cible</div>
+          <div class="targets"><span class="on">Final Cut</span><span>Resolve</span><span>Premiere</span><span>Vidéo</span></div>
+          <div class="row-kv"><span class="sub">Pistes multicam</span><b>Toutes (3 pistes synchronisées)</b></div>
+          <div class="row-kv"><span class="sub">Marqueurs des coupes</span><b>Inclure (silences, tics, reprises)</b></div>
+          <div class="row-kv"><span class="sub">Dossier de sortie</span><b>Même dossier que l'original</b></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+            <span class="btn">Annuler</span>
+            <span class="btn pri">Exporter (.fcpxml)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. RÉGLAGES ==================== -->
+  <div class="screen" id="s6">
+    <div class="setwin">
+      <div class="setbar">
+        <div class="lights" style="margin-right:16px"><i></i><i></i><i></i></div>
+        <div class="stab"><span>⚙</span><span>Général</span></div>
+        <div class="stab on"><span>🎙</span><span>Transcription</span></div>
+        <div class="stab"><span>↻</span><span>Mises à jour</span></div>
+      </div>
+      <div class="setbody">
+        <div>
+          <div class="sgrp-h">Apparence et langue</div>
+          <div class="sgrp">
+            <div class="srow"><span>Thème</span><div class="seg3"><span>Clair</span><span class="on">Sombre</span><span>Auto</span></div></div>
+            <div class="srow"><span>Langue</span><span class="sub">Français (système) ▾</span></div>
+            <div class="srow"><div><b>Police très lisible</b><div class="sub">Atkinson Hyperlegible Next (OFL, incluse)</div></div><span class="sw on"></span></div>
+            <div class="srow"><div><b>Taille de l'interface</b><div class="sub">⌥ + / ⌥ − / ⌥ 0 · menu Présentation</div></div><div class="seg3" style="width:255px"><span>90 %</span><span class="on">100 %</span><span>115 %</span><span>130 %</span><span>150 %</span></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="sgrp-h">Moteur de transcription locale</div>
+          <div class="sgrp">
+            <div class="srow"><div><b>SpeechAnalyzer (macOS 26)</b><div class="sub">Intégré au système, zéro téléchargement, horodatage par mot</div></div><span class="tag ok">Par défaut</span></div>
+            <div class="srow"><div><b>Whisper local (Core ML / GGML)</b><div class="sub">Modèle large-v3-turbo-q5 (~540 Mo) · non téléchargé</div></div><span class="btn">Télécharger…</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="sgrp-h">Mises à jour automatiques</div>
+          <div class="sgrp">
+            <div class="srow"><span>Installer automatiquement les mises à jour</span><span class="sw on"></span></div>
+            <div class="srow"><span class="sub">Version actuelle : 1.0.0</span><span class="btn">Rechercher une mise à jour</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 7. À PROPOS ==================== -->
+  <div class="screen" id="s7">
+    <div class="aboutwin">
+      <div class="aboutbar"><div class="lights"><i></i></div></div>
+      <div class="aboutbody">
+        <div class="appicon">m</div>
+        <div class="about-name"><b>m</b>TRIM</div>
+        <div class="about-ver">Version 1.0.0 (1)</div>
+        <div class="about-desc">Supprime automatiquement les silences, tics de langage et prises ratées sur votre Mac, et exporte une timeline prête pour Final Cut Pro, DaVinci Resolve et Premiere Pro.</div>
+        <div class="about-auth">Starbudweiser &amp; Gemini (Google) - Based upon Benjamin Code AutoTrim</div>
+        <div class="about-mut">Licence MIT. © 2026 Starbudweiser.<br>Fait partie du DESKTOP MAC TOOLKIT.</div>
+        <div class="about-mut">Fourni en l'état, sans garantie. Inspiré d'AutoTrim, sans lien avec ses auteurs.</div>
+        <div class="about-sup">♥ Soutenir le projet</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const root=document.getElementById('root');
+document.querySelectorAll('#nav > button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#nav > button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===b.dataset.s));
+});
+document.querySelectorAll('#thseg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#thseg button').forEach(x=>x.classList.toggle('on',x===b));
+  root.dataset.th=b.dataset.th;
+});
+const heights=[22,38,54,48,62,40,34,26,8,6,5,7,6,5,7,18,44,68,58,52,46,60,42,30,36,50,44,38,24,48,52,32,20,42,58,72,64,50,38,28,16,8,6,5,6,7,6,14,38,56,74,62,48,44,58,66,52,40,34,48,54,46,38,44,52,60,48,36,42,54,62,56,48,38,30,44,64,76,68,58,50,42,36,52,60,46,34,24,18];
+document.querySelectorAll('[data-wave]').forEach(wv=>{
+  heights.forEach((h,i)=>{
+    const el=document.createElement('i');el.style.height=h+'%';
+    const pct=i/heights.length*100;
+    if((pct>=9&&pct<=18)||(pct>=45&&pct<=52)) el.className='sil';
+    else if(pct>=29&&pct<=33) el.className='fil';
+    else if(pct>=67&&pct<=81) el.className='rep';
+    wv.appendChild(el);
+  });
+});
+</script></body></html>

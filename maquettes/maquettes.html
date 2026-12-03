@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>mTRIM — Maquettes comparatives interactives (3 designs Socle)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--rr:12}
+body{font:13px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;background:#0b0b0d;color:#eee;-webkit-font-smoothing:antialiased}
+.top{padding:16px 24px 6px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.top h1{font-size:19px;font-weight:700}.top .sub0{color:#999;font-size:12.5px}
+.tabs{display:flex;gap:6px;padding:8px 24px;flex-wrap:wrap;align-items:center}
+.tabs button{background:#222;color:#eee;border:0;padding:7px 15px;border-radius:999px;font:inherit;font-weight:500;cursor:pointer;transition:background .13s}
+.tabs button:hover{background:#2e2e33}
+.tabs button.on{background:#2dd4bf;color:#0b1c1a;font-weight:650}
+.tools{display:flex;align-items:center;gap:14px;padding:4px 24px 10px;color:#aaa;flex-wrap:wrap}
+.tools input[type=range]{width:180px;accent-color:#2dd4bf;cursor:pointer}
+.tools .seg{display:inline-flex;background:#222;border-radius:999px;padding:3px}
+.tools .seg button{border:0;background:none;color:#eee;font:inherit;font-size:12px;padding:4px 12px;border-radius:999px;cursor:pointer}
+.tools .seg button.on{background:#444}
+.tools output{color:#fff;font-weight:600;min-width:24px;font-variant-numeric:tabular-nums}
+.legend{color:#999;padding:0 24px 10px;max-width:1200px;font-size:12px}
+.stage{padding:4px 24px 36px;overflow-x:auto}
+
+/* ---------- fenêtre mTRIM (base mSLICE : 3 colonnes) ---------- */
+.win{
+  width:1180px;height:750px;display:grid;
+  grid-template-columns:232px 1fr 324px;grid-template-rows:48px 1fr;
+  overflow:hidden;position:relative;
+  background:var(--bg);color:var(--t);border-radius:var(--rw);box-shadow:var(--sh);
+  font-size:12.5px;border:var(--win-bd,none);
+  transition:background .15s,color .15s,border-radius .12s;
+}
+
+/* barre de titre */
+.bar{
+  grid-column:1/4;display:flex;align-items:center;gap:12px;height:48px;padding:0 16px;
+  background:var(--chrome);border-bottom:var(--bd);
+}
+.lights{display:flex;gap:7px}.lights i{width:12px;height:12px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.brand{font-weight:700;font-size:15px;margin-left:8px;letter-spacing:.01em}.brand b{color:var(--m)}
+.finfo{margin-left:10px;color:var(--t2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.finfo b{color:var(--t);font-weight:600}
+.bar .r{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
+
+/* composants communs */
+.btn{
+  background:var(--ctl);color:var(--t);border:0;height:30px;padding:0 12px;
+  border-radius:var(--rc);font:inherit;font-weight:500;white-space:nowrap;
+  display:inline-flex;gap:6px;align-items:center;justify-content:center;cursor:pointer;
+  transition:opacity .12s,background .12s;
+}
+.btn:hover{opacity:.9}.btn:active{opacity:.78}
+.btn.pri{background:var(--acc);color:var(--onacc);font-weight:600}
+.btn.wide{width:100%}.btn.lg{height:38px;font-size:13px}
+.btn.ico{width:30px;padding:0}
+.btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.h{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--t2)}
+.card{
+  background:var(--card);border:var(--bd);border-radius:var(--rb);
+  padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;
+}
+.hh{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:20px}
+.sub{color:var(--t2);font-size:11.5px;line-height:1.35}
+.tag{
+  font-size:10.5px;font-weight:600;padding:0 8px;height:18px;line-height:18px;
+  border-radius:var(--rch);background:var(--ctl);color:var(--t2);white-space:nowrap;display:inline-flex;align-items:center;gap:4px;
+  font-variant-numeric:tabular-nums;
+}
+.tag.ok{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.tag.warn{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.tag.vio{background:color-mix(in srgb,var(--vio) 20%,transparent);color:var(--vio)}
+.tag.ac{background:var(--acc);color:var(--onacc)}
+kbd{
+  font:600 10.5px ui-monospace,Menlo,monospace;background:var(--ctl);
+  border:1px solid color-mix(in srgb,var(--t) 16%,transparent);border-radius:4px;
+  padding:1px 5px;color:var(--t);min-width:19px;text-align:center;display:inline-block;
+}
+.sw{
+  width:34px;height:20px;border-radius:99px;background:var(--ctl);position:relative;flex:none;
+  cursor:pointer;border:0;transition:background .15s;
+}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:var(--acc)}.sw.on::after{left:16px}
+.chip{
+  padding:0 9px;height:23px;line-height:23px;border-radius:var(--rch);border:0;
+  background:var(--ctl);color:var(--t);font:inherit;font-size:11px;font-weight:500;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;
+  transition:background .13s,opacity .13s;
+}
+.chip.on{background:var(--acc);color:var(--onacc);font-weight:600}
+.chip.off{opacity:.42}
+.chip .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+input.rng{
+  -webkit-appearance:none;appearance:none;flex:1;height:5px;border-radius:99px;
+  background:var(--ctl);outline:none;cursor:pointer;
+}
+input.rng::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:13px;height:13px;border-radius:50%;
+  background:#fff;border:1px solid rgba(0,0,0,.28);cursor:pointer;
+}
+
+/* colonne gauche : rushes */
+.side{
+  padding:14px 12px;display:flex;flex-direction:column;gap:6px;
+  background:var(--chrome);border-right:var(--bd);overflow:hidden;
+}
+.side .h{padding:0 4px 4px}
+.file{
+  display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;
+  padding:8px;border-radius:var(--rc);min-width:0;cursor:pointer;transition:background .13s;
+}
+.file:hover{background:color-mix(in srgb,var(--t) 6%,transparent)}
+.file.on{background:var(--sel)}
+.fi{
+  width:34px;height:34px;border-radius:var(--rc);display:grid;place-items:center;
+  font-weight:700;font-size:9.5px;background:var(--ctl);color:var(--t);
+}
+.file.on .fi{background:var(--card)}
+.fn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs{color:var(--t2);font-size:11px;white-space:nowrap;margin-top:2px;font-variant-numeric:tabular-nums}
+.ftags{display:flex;justify-content:flex-end;gap:4px;margin-top:4px}
+.drop{
+  margin-top:auto;border:1.5px dashed color-mix(in srgb,var(--t) 26%,transparent);
+  border-radius:var(--rb);padding:13px 10px;text-align:center;color:var(--t2);
+  font-size:11px;display:flex;flex-direction:column;gap:5px;
+}
+.drop b{color:var(--t);font-size:12px}
+
+/* colonne centre : lecteur + transport + timeline */
+.main{padding:14px;display:flex;flex-direction:column;gap:10px;overflow:hidden;min-width:0}
+.pv{
+  flex:1;min-height:0;background:#0c0c0e;border-radius:var(--rb);
+  display:grid;place-items:center;overflow:hidden;position:relative;border:var(--bd);
+}
+.studio{
+  width:100%;height:100%;position:relative;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 42%,#242934 0%,#14161c 62%,#0c0c0e 100%);
+  transition:filter .15s;
+}
+.studio.in-cut{filter:grayscale(.7) brightness(.55)}
+.studio svg{width:230px;height:172px;opacity:.92}
+.ov{
+  position:absolute;background:rgba(0,0,0,.62);color:#fff;font-size:11.5px;
+  padding:3px 10px;border-radius:var(--rch);white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.ov.a{left:12px;top:12px}
+.ov.b{right:12px;top:12px;background:color-mix(in srgb,var(--ok) 82%,#000);font-weight:600;transition:background .15s}
+.ov.b.cut{background:color-mix(in srgb,var(--danger) 85%,#000)}
+.ov.b.fil{background:color-mix(in srgb,var(--warn) 85%,#000);color:#111}
+.ov.b.rep{background:color-mix(in srgb,var(--vio) 85%,#000)}
+.ov.c{left:12px;bottom:12px;font:600 12.5px ui-monospace,Menlo,monospace}
+.ov.d{right:12px;bottom:12px}
+
+.tr{display:flex;align-items:center;gap:7px;height:38px;flex:none}
+.tc{font-size:19px;font-weight:650;font-variant-numeric:tabular-nums;margin-right:4px;white-space:nowrap}
+.tc small{font-size:11.5px;color:var(--t2);font-weight:500}
+.tb{
+  width:32px;height:32px;border-radius:var(--rc);background:var(--ctl);border:0;
+  display:grid;place-items:center;color:var(--t);flex:none;cursor:pointer;
+}
+.tb.p{background:var(--acc);color:var(--onacc);width:40px}
+.tb svg{width:13px;height:13px;fill:currentColor}
+.tr .right-tr{margin-left:auto;display:flex;gap:7px;align-items:center}
+
+/* timeline */
+.tw{
+  background:var(--card);border:var(--bd);border-radius:var(--rb);
+  padding:10px 12px 8px;position:relative;flex:none;user-select:none;
+}
+.th{display:flex;align-items:center;gap:8px;height:24px;margin-bottom:6px}
+.th .zl{color:var(--t2);font-size:11px}
+.th .zbox{width:84px;display:flex;align-items:center}
+.th .chips{margin-left:auto;display:flex;gap:5px}
+
+.tl-area{position:relative;cursor:pointer}
+.ruler{
+  display:flex;justify-content:space-between;align-items:flex-end;height:18px;
+  font-size:10px;color:var(--t2);font-variant-numeric:tabular-nums;padding:0 2px;
+  border-bottom:1px solid color-mix(in srgb,var(--t) 10%,transparent);margin-bottom:4px;
+}
+.film{
+  display:grid;grid-template-columns:repeat(12,1fr);gap:1px;height:32px;
+  border-radius:4px;overflow:hidden;background:var(--ctl);margin-bottom:4px;
+}
+.film span{background:linear-gradient(135deg,#2a303c,#1a1e26);position:relative}
+.film span.cut{opacity:.3}
+.film span.cut::after{
+  content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(-45deg,transparent 0 4px,rgba(255,69,58,.45) 4px 6px);
+}
+.wv{
+  display:flex;align-items:center;gap:2px;height:66px;padding:0 3px;
+  background:color-mix(in srgb,var(--t) 5%,transparent);border-radius:4px;position:relative;overflow:hidden;
+}
+.wv i{flex:1;border-radius:1.5px;background:var(--m);transition:background .15s,opacity .15s}
+.wv i.sil{background:var(--danger);opacity:.38}
+.wv i.fil{background:var(--warn);opacity:.9}
+.wv i.rep{background:var(--vio);opacity:.85}
+.cutband{
+  position:absolute;top:0;bottom:0;pointer-events:none;transition:opacity .15s;
+  background:repeating-linear-gradient(-45deg,rgba(255,69,58,.16) 0 4px,transparent 4px 8px);
+  border-left:1px solid rgba(255,69,58,.5);border-right:1px solid rgba(255,69,58,.5);
+}
+.cutband.fil{
+  background:color-mix(in srgb,var(--warn) 20%,transparent);
+  border-color:color-mix(in srgb,var(--warn) 70%,transparent);
+}
+.cutband.rep{
+  background:color-mix(in srgb,var(--vio) 20%,transparent);
+  border-color:color-mix(in srgb,var(--vio) 70%,transparent);
+}
+.cutband.off{opacity:0}
+.playhead{
+  position:absolute;top:18px;bottom:0;left:37%;width:2px;background:var(--danger);z-index:4;pointer-events:none;
+}
+.playhead::before{
+  content:attr(data-tc);position:absolute;top:-16px;left:50%;transform:translateX(-50%);
+  background:var(--danger);color:#fff;font:600 9.5px ui-monospace,Menlo,monospace;
+  padding:1px 6px;border-radius:4px;white-space:nowrap;
+}
+.legend2{
+  display:flex;gap:10px;color:var(--t2);font-size:10.5px;margin-top:8px;padding-top:7px;
+  border-top:var(--bd);white-space:nowrap;overflow:hidden;
+}
+.legend2 span{display:inline-flex;gap:5px;align-items:baseline}
+
+/* colonne droite : onglets + réglages/texte/multicam + export */
+.right{
+  padding:14px 14px 14px 0;display:flex;flex-direction:column;gap:10px;
+  min-height:0;overflow:hidden;
+}
+.rtabs{
+  display:flex;background:var(--card);border:var(--bd);border-radius:var(--rch);
+  padding:3px;gap:2px;flex:none;
+}
+.rtabs button{
+  flex:1;border:0;background:none;text-align:center;height:26px;line-height:26px;
+  border-radius:var(--rch);color:var(--t2);font:inherit;font-weight:600;font-size:12px;cursor:pointer;
+}
+.rtabs button.on{background:var(--acc);color:var(--onacc)}
+.scroll{flex:1;min-height:0;display:flex;flex-direction:column;gap:9px;overflow-y:auto;padding-right:2px}
+.pane{display:none;flex-direction:column;gap:9px}.pane.on{display:flex}
+
+.param{display:flex;align-items:center;gap:8px;min-height:24px}
+.param .l{color:var(--t2);font-size:11.5px;width:74px;flex:none}
+.param .v{font-size:11.5px;font-weight:600;color:var(--t);width:48px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.chips-wrap{display:flex;flex-wrap:wrap;gap:5px}
+
+/* panneau Texte */
+.trline{
+  padding:7px 9px;border-radius:var(--rc);background:color-mix(in srgb,var(--t) 4%,transparent);
+  font-size:12px;line-height:1.58;
+}
+.trline .ts{font:600 10px ui-monospace,Menlo,monospace;color:var(--t2);margin-right:6px}
+.w-tok{cursor:pointer;padding:1px 4px;border-radius:4px;transition:background .12s,opacity .12s}
+.w-fil{background:color-mix(in srgb,var(--warn) 24%,transparent);color:var(--warn);text-decoration:line-through;font-weight:600}
+.w-fil.kept{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);text-decoration:none}
+.w-sil{background:color-mix(in srgb,var(--danger) 18%,transparent);color:var(--danger);font-size:10.5px;font-weight:600}
+.w-sil.kept{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.w-rep{background:color-mix(in srgb,var(--vio) 22%,transparent);color:var(--vio);text-decoration:line-through}
+.w-rep.kept{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok);text-decoration:none}
+
+/* panneau Multicam */
+.camrow{
+  display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;
+  padding:7px 8px;border-radius:var(--rc);background:color-mix(in srgb,var(--t) 4%,transparent);cursor:pointer;
+}
+.camrow:hover{background:color-mix(in srgb,var(--t) 8%,transparent)}
+.camdot{width:24px;height:24px;border-radius:var(--rc);display:grid;place-items:center;font-weight:700;font-size:11px;color:#fff}
+
+/* barre d'export unique */
+.exp{border-top:var(--bd);padding-top:9px;display:flex;flex-direction:column;gap:8px;flex:none}
+.targets{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--ctl);padding:3px;border-radius:var(--rc)}
+.targets button{
+  border:0;background:none;color:var(--t2);font:inherit;font-size:11px;font-weight:600;
+  height:24px;border-radius:calc(var(--rc) - 2px);cursor:pointer;white-space:nowrap;
+}
+.targets button.on{background:var(--acc);color:var(--onacc)}
+.sum{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--t2);font-size:11.5px;font-variant-numeric:tabular-nums}
+.sum b{color:var(--t);font-weight:600}
+.exp-row{display:flex;gap:7px}
+
+/* toast */
+.toast{
+  position:absolute;left:50%;bottom:16px;transform:translateX(-50%) translateY(14px);
+  background:var(--acc);color:var(--onacc);padding:7px 14px;border-radius:var(--rch);
+  font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:20;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- 1. Flat Round Design (Socle, rayon réglable, défaut mSLICE = 12) ---------- */
+[data-d=round]{
+  --rw:calc(var(--rr)*1px + 6px);--rb:calc(var(--rr)*1px);--rc:calc(var(--rr)*.65px);--rch:999px;
+  --sh:0 24px 60px rgba(0,0,0,.42);--bd:1px solid var(--line);
+}
+[data-d=round][data-th=sombre]{
+  --bg:#131316;--chrome:#131316;--card:#1c1c1f;--ctl:#2c2c31;--sel:#2c2c31;--line:#303035;
+  --t:#f5f5f7;--t2:#98989f;--acc:#0a84ff;--onacc:#fff;--m:#2dd4bf;
+  --ok:#30d158;--warn:#ff9f0a;--danger:#ff453a;--vio:#bf5af2;
+}
+[data-d=round][data-th=clair]{
+  --bg:#ece3d0;--chrome:#f7f1e3;--card:#f7f1e3;--ctl:#e1d6bd;--sel:#dbcdae;--line:#d6c9ab;
+  --t:#2b2619;--t2:#5c533d;--acc:#0369a1;--onacc:#fff;--m:#0f766e;
+  --ok:#276038;--warn:#764b06;--danger:#9e2c1b;--vio:#7c3aed;
+  --sh:0 20px 50px rgba(43,38,25,.22);
+}
+
+/* ---------- 2. Socle standard ---------- */
+[data-d=socle]{
+  --rw:8px;--rb:4px;--rc:4px;--rch:4px;
+  --bg:#131316;--chrome:#1c1c1f;--card:#1c1c1f;--ctl:#2c2c31;--sel:#35353a;--line:#303035;
+  --t:#f5f5f7;--t2:#98989f;--acc:#0369a1;--onacc:#fff;--m:#2dd4bf;
+  --ok:#30d158;--warn:#ff9f0a;--danger:#ff453a;--vio:#bf5af2;
+  --sh:0 20px 50px rgba(0,0,0,.5);--bd:1px solid var(--line);font-size:12px;
+}
+[data-d=socle][data-th=clair]{
+  --bg:#ece3d0;--chrome:#f7f1e3;--card:#f7f1e3;--ctl:#e1d6bd;--sel:#dbcdae;--line:#d6c9ab;
+  --t:#2b2619;--t2:#5c533d;--acc:#0369a1;--onacc:#fff;--m:#0f766e;
+  --ok:#276038;--warn:#764b06;--danger:#9e2c1b;--vio:#7c3aed;
+  --sh:0 18px 40px rgba(43,38,25,.2);
+}
+[data-d=socle] .card{padding:9px 10px}
+[data-d=socle] .rtabs{border-radius:4px}
+[data-d=socle] .rtabs button{border-radius:3px}
+
+/* ---------- 3. Flat Mat Design ---------- */
+[data-d=mat]{
+  --rw:12px;--rb:12px;--rc:8px;--rch:999px;
+  --sh:0 18px 50px rgba(0,0,0,.45);--bd:1px solid var(--line);
+}
+[data-d=mat][data-th=sombre]{
+  --bg:#131316;--chrome:#1c1c1f;--card:#232327;--ctl:#2c2c31;--sel:#35353a;--line:#303035;
+  --t:#f5f5f7;--t2:#98989f;--acc:#0a84ff;--onacc:#fff;--m:#2dd4bf;
+  --ok:#30d158;--warn:#ff9f0a;--danger:#ff453a;--vio:#bf5af2;
+}
+[data-d=mat][data-th=clair]{
+  --bg:#ece3d0;--chrome:#f7f1e3;--card:#f7f1e3;--ctl:#e1d6bd;--sel:#dbcdae;--line:#d6c9ab;
+  --t:#2b2619;--t2:#5c533d;--acc:#0369a1;--onacc:#fff;--m:#0f766e;
+  --ok:#276038;--warn:#764b06;--danger:#9e2c1b;--vio:#7c3aed;
+  --sh:0 18px 45px rgba(43,38,25,.2);
+}
+</style></head><body>
+
+<div class="top">
+  <h1><span style="color:#2dd4bf">m</span>TRIM — Maquettes interactives</h1>
+  <span class="sub0">Cliquez dans la timeline, activez/désactivez silences, tics, répétitions, lecture « Sauter les coupes » et onglets</span>
+</div>
+
+<nav class="tabs" id="tabs">
+  <button data-d="round" class="on">1 · Flat Round (style mSLICE)</button>
+  <button data-d="socle">2 · Socle standard</button>
+  <button data-d="mat">3 · Flat Mat</button>
+</nav>
+
+<div class="tools" id="tools">
+  <label class="rad">Arrondis</label>
+  <input class="rad" type="range" id="rr" min="0" max="28" value="12">
+  <output class="rad" id="rrv">12</output>
+  <span class="seg rad" id="presets">
+    <button data-v="0">Carré</button>
+    <button data-v="12" class="on">mSLICE (12)</button>
+    <button data-v="20">Rond</button>
+    <button data-v="28">Très rond</button>
+  </span>
+  <span class="seg" id="seg">
+    <button data-th="sombre" class="on">Sombre</button>
+    <button data-th="clair">Clair sable</button>
+  </span>
+</div>
+
+<div class="legend" id="legend"></div>
+
+<div class="stage">
+  <div class="win" id="win" data-d="round" data-th="sombre">
+    <!-- BARRE DE TITRE -->
+    <div class="bar">
+      <div class="lights"><i></i><i></i><i></i></div>
+      <div class="brand"><b>m</b>TRIM</div>
+      <div class="finfo" id="finfo"><b>Interview_Studio_CamA.mov</b> · 3840×2160 · ProRes 422 · 25 ips · 18:42</div>
+      <div class="r">
+        <span class="tag ok" id="top-gain">−6:18 retirés (−34 %)</span>
+        <button class="btn" id="btn-keys">Raccourcis <kbd>⌘/</kbd></button>
+        <button class="btn ico" title="Réglages">
+          <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- COLONNE GAUCHE : RUSHES -->
+    <aside class="side">
+      <div class="h">Rushes · 3</div>
+      <div class="file on" data-file="Interview_Studio_CamA.mov · 3840×2160 · ProRes 422 · 25 ips · 18:42" data-cam="Cam A · Micro_Cravate_HF.wav">
+        <div class="fi">MOV</div>
+        <div style="min-width:0">
+          <div class="fn">Interview_Studio_CamA.mov</div>
+          <div class="fs">18:42 · 4,2 Go</div>
+          <div class="ftags"><span class="tag ok" id="side-gain">−34 %</span><span class="tag ac">Cam A</span></div>
+        </div>
+      </div>
+      <div class="file" data-file="Interview_Studio_CamB.mov · 3840×2160 · ProRes 422 · 25 ips · 18:42" data-cam="Cam B · Micro_Cravate_HF.wav">
+        <div class="fi">MOV</div>
+        <div style="min-width:0">
+          <div class="fn">Interview_Studio_CamB.mov</div>
+          <div class="fs">18:42 · 3,8 Go</div>
+          <div class="ftags"><span class="tag">Sync +0,42 s</span><span class="tag">Cam B</span></div>
+        </div>
+      </div>
+      <div class="file" data-file="Micro_Cravate_HF.wav · PCM 48 kHz · 24 bits · 18:42" data-cam="Audio seul · Piste maître">
+        <div class="fi">WAV</div>
+        <div style="min-width:0">
+          <div class="fn">Micro_Cravate_HF.wav</div>
+          <div class="fs">18:42 · 204 Mo</div>
+          <div class="ftags"><span class="tag ok">Piste maître</span></div>
+        </div>
+      </div>
+
+      <div class="drop">
+        <b>Déposer des rushes</b>
+        <span>ou cliquer pour parcourir</span>
+        <span style="font-size:10px">MOV · MP4 · MKV · MXF · ProRes · WAV · MP3 · M4A</span>
+      </div>
+    </aside>
+
+    <!-- COLONNE CENTRE : LECTEUR + TRANSPORT + TIMELINE -->
+    <main class="main">
+      <div class="pv">
+        <div class="studio" id="studio">
+          <svg viewBox="0 0 240 180" fill="none">
+            <rect x="20" y="18" width="200" height="144" rx="12" fill="#1b202b" stroke="#2d3546"/>
+            <circle cx="120" cy="68" r="24" fill="#3a4559"/>
+            <path d="M74 148c4-28 22-44 46-44s42 16 46 44" fill="#323c4e"/>
+            <rect x="114" y="114" width="12" height="18" rx="6" fill="#2dd4bf" opacity=".85"/>
+            <line x1="120" y1="132" x2="120" y2="144" stroke="#2dd4bf" stroke-width="2" opacity=".7"/>
+          </svg>
+        </div>
+        <span class="ov a" id="ov-cam">Cam A · Micro_Cravate_HF.wav</span>
+        <span class="ov b" id="ov-state">Parole · Segment 14 / 42</span>
+        <span class="ov c" id="ov-tc">04:12,4</span>
+        <span class="ov d" id="ov-frame">Image 6310 · 25 ips</span>
+      </div>
+
+      <div class="tr">
+        <div class="tc"><span id="tr-tc">04:12,4</span> <small>/ 18:42 → <b id="tr-final">12:24</b></small></div>
+        <button class="tb" id="btn-prev" title="Coupe précédente"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zm9.5 0L6.5 8l6 5z"/></svg></button>
+        <button class="tb p" id="btn-play" title="Lecture / Pause (Espace)"><svg id="play-ico" viewBox="0 0 16 16"><path d="M4.5 2.5l9 5.5-9 5.5z"/></svg></button>
+        <button class="tb" id="btn-next" title="Coupe suivante"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3.5 3l6 5-6 5z"/></svg></button>
+        <div class="right-tr">
+          <button class="chip on" id="btn-skip">Sauter les coupes</button>
+          <button class="btn" id="btn-keep">Garder <kbd>K</kbd></button>
+          <button class="btn" id="btn-cut">Couper <kbd>X</kbd></button>
+        </div>
+      </div>
+
+      <div class="tw">
+        <div class="th">
+          <span class="zl">Zoom</span>
+          <div class="zbox"><input class="rng" id="rng-zoom" type="range" min="1" max="12" value="4"></div>
+          <span class="zl" id="lbl-zoom" style="font-variant-numeric:tabular-nums">4×</span>
+          <div class="chips">
+            <button class="chip" id="ch-sil"><i class="dot" style="background:var(--danger)"></i><span id="cnt-sil">Silences (38)</span></button>
+            <button class="chip" id="ch-fil"><i class="dot" style="background:var(--warn)"></i><span id="cnt-fil">Tics (19)</span></button>
+            <button class="chip" id="ch-rep"><i class="dot" style="background:var(--vio)"></i><span id="cnt-rep">Répétitions (5)</span></button>
+          </div>
+        </div>
+        <div class="tl-area" id="tl-area">
+          <div class="ruler">
+            <span>03:30</span><span>03:50</span><span>04:10</span><span>04:30</span><span>04:50</span><span>05:10</span>
+          </div>
+          <div class="film" id="film">
+            <span></span><span class="cut" data-kind="sil"></span><span></span><span></span><span></span><span class="cut" data-kind="sil"></span>
+            <span></span><span></span><span class="cut" data-kind="rep"></span><span class="cut" data-kind="rep"></span><span></span><span></span>
+          </div>
+          <div class="wv" id="wave">
+            <div class="cutband" data-kind="sil" style="left:9%;width:9%"></div>
+            <div class="cutband fil" data-kind="fil" style="left:29%;width:4%"></div>
+            <div class="cutband" data-kind="sil" style="left:45%;width:7%"></div>
+            <div class="cutband rep" data-kind="rep" style="left:67%;width:14%"></div>
+          </div>
+          <div class="playhead" id="playhead" data-tc="04:12,4"></div>
+        </div>
+        <div class="legend2">
+          <span><kbd>Espace</kbd> Lecture</span>
+          <span><kbd>S</kbd> Sauter les coupes</span>
+          <span><kbd>K</kbd> Garder</span>
+          <span><kbd>X</kbd> Couper</span>
+          <span><kbd>←→</kbd> Image</span>
+          <span><kbd>⌘Z</kbd> Annuler</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- COLONNE DROITE : COUPES / TEXTE / MULTICAM + EXPORT -->
+    <aside class="right">
+      <div class="rtabs" id="rtabs">
+        <button data-p="coupes" class="on">Coupes</button>
+        <button data-p="texte">Texte</button>
+        <button data-p="multicam">Multicam</button>
+      </div>
+
+      <div class="scroll">
+        <!-- ONGLET 1 : COUPES -->
+        <div class="pane on" id="pane-coupes">
+          <div class="card">
+            <div class="hh">
+              <b>Silences</b>
+              <div style="display:flex;align-items:center;gap:7px">
+                <span class="tag ok" id="tag-sil">−4:52 · 38</span>
+                <button class="sw on" id="sw-sil" aria-label="Activer silences"></button>
+              </div>
+            </div>
+            <div class="param"><span class="l">Seuil</span><input class="rng" id="rng-db" type="range" min="-52" max="-24" value="-38"><span class="v" id="val-db">−38 dB</span></div>
+            <div class="param"><span class="l">Durée mini</span><input class="rng" id="rng-min" type="range" min="15" max="120" value="35"><span class="v" id="val-min">0,35 s</span></div>
+            <div class="param"><span class="l">Respiration</span><input class="rng" id="rng-pad" type="range" min="0" max="40" value="12"><span class="v" id="val-pad">0,12 s</span></div>
+            <div class="sub">Mesure relative au bruit de fond (−51 dB). Aperçu instantané.</div>
+          </div>
+
+          <div class="card">
+            <div class="hh">
+              <b>Tics de langage</b>
+              <div style="display:flex;align-items:center;gap:7px">
+                <span class="tag warn" id="tag-fil">−0:38 · 19</span>
+                <button class="sw on" id="sw-fil" aria-label="Activer tics"></button>
+              </div>
+            </div>
+            <div class="chips-wrap" id="filler-chips">
+              <button class="chip on">euh</button>
+              <button class="chip on">hum</button>
+              <button class="chip on">du coup</button>
+              <button class="chip on">en fait</button>
+              <button class="chip">ben</button>
+              <button class="chip">voilà</button>
+            </div>
+            <div class="sub">SpeechAnalyzer macOS 26 (défaut) ou Whisper local.</div>
+          </div>
+
+          <div class="card">
+            <div class="hh">
+              <b>Répétitions et prises</b>
+              <div style="display:flex;align-items:center;gap:7px">
+                <span class="tag vio" id="tag-rep">−0:48 · 5</span>
+                <button class="sw on" id="sw-rep" aria-label="Activer répétitions"></button>
+              </div>
+            </div>
+            <div class="sub">Repère les phrases recommencées et garde uniquement la dernière prise complète.</div>
+          </div>
+        </div>
+
+        <!-- ONGLET 2 : TEXTE -->
+        <div class="pane" id="pane-texte">
+          <div class="card">
+            <div class="hh"><b>Transcription locale</b><span class="tag">SpeechAnalyzer · FR</span></div>
+            <div class="sub">Cliquez sur un passage barré pour le restaurer ou le couper à nouveau.</div>
+          </div>
+          <div class="trline">
+            <span class="ts">04:08</span>Bonjour à tous, <span class="w-tok w-fil">euh</span> aujourd'hui on va voir <span class="w-tok w-sil">1,4 s</span> comment monter deux fois plus vite.
+          </div>
+          <div class="trline">
+            <span class="ts">04:19</span><span class="w-tok w-rep">Le gros avantage de cette méthode, c'est que…</span> <span class="w-tok w-sil">0,8 s</span> Le vrai avantage de cette méthode, c'est que tout reste modifiable dans la timeline.
+          </div>
+          <div class="trline">
+            <span class="ts">04:34</span>Et <span class="w-tok w-fil">du coup</span> vous gardez <span class="w-tok w-fil">en fait</span> le contrôle total sur chaque coupe.
+          </div>
+        </div>
+
+        <!-- ONGLET 3 : MULTICAM -->
+        <div class="pane" id="pane-multicam">
+          <div class="card">
+            <div class="hh"><b>Synchronisation audio</b><span class="tag ok">3 pistes calées</span></div>
+            <div class="sub">Les coupes sont calculées sur la piste maître et appliquées ensemble à toutes les caméras.</div>
+          </div>
+          <div class="camrow">
+            <div class="camdot" style="background:#0a84ff">A</div>
+            <div><b>Interview_Studio_CamA.mov</b><div class="sub">Plan large · 0,000 s</div></div>
+            <span class="tag">Vidéo</span>
+          </div>
+          <div class="camrow">
+            <div class="camdot" style="background:#bf5af2">B</div>
+            <div><b>Interview_Studio_CamB.mov</b><div class="sub">Plan serré · +0,420 s</div></div>
+            <span class="tag">Vidéo</span>
+          </div>
+          <div class="camrow">
+            <div class="camdot" style="background:#30d158">M</div>
+            <div><b>Micro_Cravate_HF.wav</b><div class="sub">Piste maître · −0,180 s</div></div>
+            <span class="tag ok">Maître</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARRE D'EXPORT UNIQUE -->
+      <div class="exp">
+        <div class="targets" id="targets">
+          <button data-fmt="Final Cut (.fcpxml)" class="on">FCP</button>
+          <button data-fmt="DaVinci Resolve (.fcpxml)">Resolve</button>
+          <button data-fmt="Premiere Pro (.xml)">Premiere</button>
+          <button data-fmt="Vidéo directe (.mp4)">Vidéo</button>
+        </div>
+        <div class="sum">
+          <span id="exp-sum"><b>1 timeline</b> · 42 segments</span>
+          <span id="exp-dur">12:24 (−6:18)</span>
+        </div>
+        <div class="exp-row">
+          <button class="btn pri wide lg" id="exp-btn">Exporter pour Final Cut (.fcpxml)</button>
+          <button class="btn lg ico" id="btn-exp-opt" title="Options d'export">
+            <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<script>
+const win=document.getElementById('win'),rr=document.getElementById('rr'),rrv=document.getElementById('rrv'),leg=document.getElementById('legend');
+const L={
+  round:'Flat Round (style mSLICE) : surfaces mates, arrondis réglables (12 px dans mSLICE), pastilles colorées, sombre #131316 et clair sable #ece3d0.',
+  socle:'Socle standard : sombre, plat, dense, rayons 4 px, un seul accent bleu. Clair sable disponible.',
+  mat:'Flat Mat : surfaces mates, filets fins, capsules et accent bleu système. Sombre #131316 et clair sable #ece3d0.'
+};
+function setD(d){
+  win.dataset.d=d;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.d===d));
+  document.querySelectorAll('.rad').forEach(e=>e.style.display=d==='round'?'':'none');
+  leg.textContent=L[d];
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setD(b.dataset.d));
+function rad(v){
+  document.documentElement.style.setProperty('--rr',v);
+  win.style.setProperty('--rr',v);
+  rr.value=v;rrv.textContent=v;
+  document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',+b.dataset.v===+v));
+}
+rr.oninput=()=>rad(rr.value);
+document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>rad(b.dataset.v));
+document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{
+  win.dataset.th=b.dataset.th;
+  document.querySelectorAll('#seg button').forEach(x=>x.classList.toggle('on',x===b));
+});
+document.querySelectorAll('#rtabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#rtabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id==='pane-'+b.dataset.p));
+});
+document.querySelectorAll('#targets button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#targets button').forEach(x=>x.classList.toggle('on',x===b));
+  document.getElementById('exp-btn').textContent='Exporter pour '+b.dataset.fmt;
+});
+document.querySelectorAll('.file').forEach(f=>f.onclick=()=>{
+  document.querySelectorAll('.file').forEach(x=>x.classList.remove('on'));
+  f.classList.add('on');
+  const [name,...rest]=f.dataset.file.split(' · ');
+  document.getElementById('finfo').innerHTML='<b>'+name+'</b> · '+rest.join(' · ');
+  document.getElementById('ov-cam').textContent=f.dataset.cam;
+});
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(showToast._id);
+  showToast._id=setTimeout(()=>t.classList.remove('show'),2000);
+}
+document.getElementById('exp-btn').onclick=()=>showToast('Export simulé : '+document.getElementById('exp-btn').textContent.replace('Exporter pour ',''));
+document.getElementById('btn-exp-opt').onclick=()=>showToast('Feuille d’options d’export (codec, dossier, pistes multicam)');
+document.getElementById('btn-keys').onclick=()=>showToast('Espace : Lecture · S : Sauter · K : Garder · X : Couper · ⌘Z : Annuler');
+
+// État interactif des coupes
+const st={sil:true,fil:true,rep:true,db:-38,min:0.35,pad:0.12,skip:true,pos:0.37,playing:false};
+const totalSec=18*60+42;
+function fmt(s){const m=Math.floor(s/60),r=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(r).padStart(2,'0');}
+function fmtDec(s){const m=Math.floor(s/60),r=Math.floor(s%60),d=Math.floor((s%1)*10);return String(m).padStart(2,'0')+':'+String(r).padStart(2,'0')+','+d;}
+
+const wv=document.getElementById('wave');
+const heights=[22,38,54,48,62,40,34,26,8,6,5,7,6,5,7,18,44,68,58,52,46,60,42,30,36,50,44,38,24,48,52,32,20,42,58,72,64,50,38,28,16,8,6,5,6,7,6,14,38,56,74,62,48,44,58,66,52,40,34,48,54,46,38,44,52,60,48,36,42,54,62,56,48,38,30,44,64,76,68,58,50,42,36,52,60,46,34,24,18];
+const bars=heights.map((h,i)=>{
+  const el=document.createElement('i');
+  el.style.height=h+'%';
+  const pct=i/heights.length*100;
+  let k='speech';
+  if((pct>=9&&pct<=18)||(pct>=45&&pct<=52)) k='sil';
+  else if(pct>=29&&pct<=33) k='fil';
+  else if(pct>=67&&pct<=81) k='rep';
+  el.dataset.kind=k;
+  wv.appendChild(el);
+  return el;
+});
+
+function recompute(){
+  const activeFillers=document.querySelectorAll('#filler-chips .chip.on').length;
+  const silFactor=Math.max(0.4,Math.min(1.5,((st.db+52)/14)*(0.55/st.min)*(0.24/(st.pad+0.12))));
+  const silSec=st.sil?Math.round(292*silFactor):0;
+  const silCnt=st.sil?Math.round(38*silFactor):0;
+  const filSec=st.fil?Math.round(activeFillers*9.5):0;
+  const filCnt=st.fil?Math.round(activeFillers*4.75):0;
+  const repSec=st.rep?48:0;
+  const repCnt=st.rep?5:0;
+  const cutSec=silSec+filSec+repSec;
+  const finalSec=Math.max(60,totalSec-cutSec);
+  const pct=Math.round(cutSec/totalSec*100);
+  const segs=Math.max(1,1+Math.round((silCnt+filCnt+repCnt)*0.68));
+
+  document.getElementById('tag-sil').textContent=st.sil?`−${fmt(silSec)} · ${silCnt}`:'Désactivé';
+  document.getElementById('tag-fil').textContent=st.fil?`−${fmt(filSec)} · ${filCnt}`:'Désactivé';
+  document.getElementById('tag-rep').textContent=st.rep?`−${fmt(repSec)} · ${repCnt}`:'Désactivé';
+  document.getElementById('cnt-sil').textContent=`Silences (${silCnt})`;
+  document.getElementById('cnt-fil').textContent=`Tics (${filCnt})`;
+  document.getElementById('cnt-rep').textContent=`Répétitions (${repCnt})`;
+  document.getElementById('ch-sil').classList.toggle('off',!st.sil);
+  document.getElementById('ch-fil').classList.toggle('off',!st.fil);
+  document.getElementById('ch-rep').classList.toggle('off',!st.rep);
+  document.getElementById('top-gain').textContent=`−${fmt(cutSec)} retirés (−${pct} %)`;
+  document.getElementById('side-gain').textContent=`−${pct} %`;
+  document.getElementById('tr-final').textContent=fmt(finalSec);
+  document.getElementById('exp-sum').innerHTML=`<b>1 timeline</b> · ${segs} segments`;
+  document.getElementById('exp-dur').textContent=`${fmt(finalSec)} (−${fmt(cutSec)})`;
+
+  bars.forEach(b=>{
+    const k=b.dataset.kind;
+    b.className=(k!=='speech'&&st[k])?k:'';
+  });
+  document.querySelectorAll('.cutband').forEach(cb=>cb.classList.toggle('off',!st[cb.dataset.kind]));
+  document.querySelectorAll('#film span[data-kind]').forEach(sp=>sp.classList.toggle('cut',st[sp.dataset.kind]));
+  updatePlayhead();
+}
+
+function kindAt(p){
+  const pct=p*100;
+  if(st.sil&&((pct>=9&&pct<=18)||(pct>=45&&pct<=52))) return 'sil';
+  if(st.fil&&(pct>=29&&pct<=33)) return 'fil';
+  if(st.rep&&(pct>=67&&pct<=81)) return 'rep';
+  return 'speech';
+}
+function updatePlayhead(){
+  const sec=210+st.pos*100; // fenêtre 03:30..05:10
+  const tc=fmtDec(sec);
+  const ph=document.getElementById('playhead');
+  ph.style.left=(st.pos*100)+'%';
+  ph.dataset.tc=tc;
+  document.getElementById('ov-tc').textContent=tc;
+  document.getElementById('tr-tc').textContent=tc;
+  document.getElementById('ov-frame').textContent=`Image ${Math.round(sec*25)} · 25 ips`;
+  const k=kindAt(st.pos);
+  const ov=document.getElementById('ov-state');
+  const studio=document.getElementById('studio');
+  ov.className='ov b'+(k==='sil'?' cut':k==='fil'?' fil':k==='rep'?' rep':'');
+  studio.classList.toggle('in-cut',k!=='speech');
+  ov.textContent=k==='sil'?'Silence coupé':k==='fil'?'Tic coupé (« euh »)':k==='rep'?'Prise ratée coupée':'Parole · Segment 14 / 42';
+}
+
+function bindToggle(id,key){
+  document.getElementById(id).onclick=()=>{
+    st[key]=!st[key];
+    document.getElementById('sw-'+key).classList.toggle('on',st[key]);
+    recompute();
+  };
+}
+bindToggle('sw-sil','sil');bindToggle('sw-fil','fil');bindToggle('sw-rep','rep');
+bindToggle('ch-sil','sil');bindToggle('ch-fil','fil');bindToggle('ch-rep','rep');
+
+document.getElementById('rng-db').oninput=e=>{st.db=+e.target.value;document.getElementById('val-db').textContent=`−${Math.abs(st.db)} dB`;recompute();};
+document.getElementById('rng-min').oninput=e=>{st.min=+e.target.value/100;document.getElementById('val-min').textContent=st.min.toFixed(2).replace('.',',')+' s';recompute();};
+document.getElementById('rng-pad').oninput=e=>{st.pad=+e.target.value/100;document.getElementById('val-pad').textContent=st.pad.toFixed(2).replace('.',',')+' s';recompute();};
+document.getElementById('rng-zoom').oninput=e=>{document.getElementById('lbl-zoom').textContent=e.target.value+'×';};
+
+document.querySelectorAll('#filler-chips .chip').forEach(c=>c.onclick=()=>{c.classList.toggle('on');recompute();});
+document.querySelectorAll('.w-tok').forEach(w=>w.onclick=()=>{
+  w.classList.toggle('kept');
+  showToast(w.classList.contains('kept')?'Passage restauré dans la timeline':'Passage remis en coupe');
+});
+
+document.getElementById('btn-skip').onclick=e=>{
+  st.skip=!st.skip;e.target.classList.toggle('on',st.skip);
+};
+document.getElementById('tl-area').onclick=e=>{
+  const r=e.currentTarget.getBoundingClientRect();
+  st.pos=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
+  updatePlayhead();
+};
+const cuts=[0.09,0.29,0.45,0.67];
+document.getElementById('btn-prev').onclick=()=>{st.pos=[...cuts].reverse().find(c=>c<st.pos-0.02)??0;updatePlayhead();};
+document.getElementById('btn-next').onclick=()=>{st.pos=cuts.find(c=>c>st.pos+0.02)??0.95;updatePlayhead();};
+document.getElementById('btn-keep').onclick=()=>showToast('Segment courant marqué « Garder »');
+document.getElementById('btn-cut').onclick=()=>showToast('Segment courant marqué « Couper »');
+
+let timer=null;
+document.getElementById('btn-play').onclick=()=>{
+  st.playing=!st.playing;
+  document.getElementById('play-ico').innerHTML=st.playing
+    ?'<path d="M4 3h3v10H4zm5 0h3v10H9z"/>'
+    :'<path d="M4.5 2.5l9 5.5-9 5.5z"/>';
+  if(st.playing){
+    timer=setInterval(()=>{
+      st.pos+=0.004;
+      if(st.skip){
+        if(st.sil&&st.pos>=0.09&&st.pos<=0.18) st.pos=0.185;
+        if(st.fil&&st.pos>=0.29&&st.pos<=0.33) st.pos=0.335;
+        if(st.sil&&st.pos>=0.45&&st.pos<=0.52) st.pos=0.525;
+        if(st.rep&&st.pos>=0.67&&st.pos<=0.81) st.pos=0.815;
+      }
+      if(st.pos>1) st.pos=0;
+      updatePlayhead();
+    },40);
+  } else { clearInterval(timer); }
+};
+
+setD('round');
+recompute();
+</script></body></html>
