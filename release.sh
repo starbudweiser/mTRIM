@@ -29,19 +29,19 @@ if [ -z "${PUBLISH_ONLY:-}" ]; then
   SHA="$(awk '{print $1}' "$ZIP.sha256")"
   cat > "$OUT/notes.md" <<EOF
 <!-- notes:fr -->
-mTRIM $VERSION : palette pastel Flat Mat, détection et téléchargement automatiques des modèles Whisper locaux (dossier personnalisable), installation de whisper-cpp en un clic, détection multilangue des onomatopées et sons d'hésitation (Auto / FR / EN / ES / IT).
+mTRIM $VERSION : correction de l'export vidéo direct avec FFmpeg 8 (remplacement de -filter_complex_script par -filter_complex / -/filter_complex).
 
 SHA-256 : \`$SHA\`
 <!-- notes:en -->
-mTRIM $VERSION: Flat Mat pastel palette, automatic detection and download of local Whisper models (custom folder support), one-click whisper-cpp install, and multilingual hesitation sounds and filler detection (Auto / FR / EN / ES / IT).
+mTRIM $VERSION: fixed direct video export with FFmpeg 8 (replaced -filter_complex_script with -filter_complex / -/filter_complex).
 
 SHA-256: \`$SHA\`
 <!-- notes:es -->
-mTRIM $VERSION: paleta pastel Flat Mat, detección y descarga automáticas de modelos Whisper locales (carpeta personalizable), instalación de whisper-cpp en un clic y detección multilingüe de muletillas y sonidos de duda (Auto / FR / EN / ES / IT).
+mTRIM $VERSION: corrección de la exportación de vídeo directo con FFmpeg 8 (sustitución de -filter_complex_script por -filter_complex / -/filter_complex).
 
 SHA-256: \`$SHA\`
 <!-- notes:it -->
-mTRIM $VERSION: palette pastello Flat Mat, rilevamento e download automatici dei modelli Whisper locali (cartella personalizzabile), installazione di whisper-cpp in un clic e rilevamento multilingua di intercalari e suoni di esitazione (Auto / FR / EN / ES / IT).
+mTRIM $VERSION: correzione dell'esportazione video diretta con FFmpeg 8 (sostituzione di -filter_complex_script con -filter_complex / -/filter_complex).
 
 SHA-256: \`$SHA\`
 EOF

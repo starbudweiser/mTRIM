@@ -61,8 +61,12 @@ enum MTrimEntry {
             let track = ExportTrackItem(info: info, offsetSeconds: 0, isMasterAudio: true)
             let fcpxml = ExportNLE.makeFCPXML(projectName: "SelfTest", tracks: [track], segments: resolved.kept, includeMarkers: true)
             let prxml = ExportNLE.makePremiereXML(projectName: "SelfTest", tracks: [track], segments: resolved.kept)
-            ok = prof != nil && fillers.count == 1 && fcpxml.contains("<fcpxml") && prxml.contains("<xmeml")
-            print("SELFTEST: duration=\(String(format: "%.2f", info.duration))s silences=\(silences.count) kept=\(resolved.kept.count) fcpxml=\(fcpxml.count)B prxml=\(prxml.count)B")
+            let tmpOut = FileManager.default.temporaryDirectory.appendingPathComponent("mtrim-selftest-\(UUID().uuidString).mp4")
+            let vidRes = await ExportVideo.export(info: info, segments: resolved.kept, outputURL: tmpOut, codec: .h264, cancel: CancelToken(), progress: { _ in })
+            let vidOK = vidRes.status == 0 && FileManager.default.fileExists(atPath: tmpOut.path)
+            try? FileManager.default.removeItem(at: tmpOut)
+            ok = prof != nil && fillers.count == 1 && fcpxml.contains("<fcpxml") && prxml.contains("<xmeml") && vidOK
+            print("SELFTEST: duration=\(String(format: "%.2f", info.duration))s silences=\(silences.count) kept=\(resolved.kept.count) fcpxml=\(fcpxml.count)B prxml=\(prxml.count)B video=\(vidOK ? "OK" : "FAIL(\(vidRes.err))")")
             sem.signal()
         }
         sem.wait()

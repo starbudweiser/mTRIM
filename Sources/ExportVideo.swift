@@ -64,21 +64,30 @@ enum ExportVideo {
             filterParts.append("\(concatInputs)concat=n=\(segments.count):v=0:a=1[outa]")
         }
 
-        // Écriture du filtre dans un fichier temporaire pour supporter des centaines de segments sans limite d'arguments shell
-        let filterFile = FileManager.default.temporaryDirectory.appendingPathComponent("mTRIM-filter-\(UUID().uuidString).txt")
-        do {
-            try filterParts.joined(separator: ";\n").write(to: filterFile, atomically: true, encoding: .utf8)
-        } catch {
-            return Run.Result(status: -1, err: error.localizedDescription)
-        }
-        defer { try? FileManager.default.removeItem(at: filterFile) }
+        let filterGraph = filterParts.joined(separator: ";")
+        var filterFile: URL?
+        defer { if let f = filterFile { try? FileManager.default.removeItem(at: f) } }
 
         var args = [
             "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-            "-i", info.url.path,
-            "-filter_complex_script", filterFile.path,
-            "-progress", "pipe:1"
+            "-i", info.url.path
         ]
+
+        // FFmpeg 8 a retiré -filter_complex_script (remplacé par -/filter_complex).
+        // On passe -filter_complex directement (< 200 Ko couvre plusieurs milliers de segments), compatible FFmpeg 4…8+.
+        if filterGraph.utf8.count < 200_000 {
+            args += ["-filter_complex", filterGraph]
+        } else {
+            let f = FileManager.default.temporaryDirectory.appendingPathComponent("mTRIM-filter-\(UUID().uuidString).txt")
+            do {
+                try filterGraph.write(to: f, atomically: true, encoding: .utf8)
+                filterFile = f
+                args += ["-/filter_complex", f.path]
+            } catch {
+                return Run.Result(status: -1, err: error.localizedDescription)
+            }
+        }
+        args += ["-progress", "pipe:1"]
 
         if hasVideo {
             args += ["-map", "[outv]", "-map", "[outa]"]
