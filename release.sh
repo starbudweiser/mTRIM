@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 
 VERSION="${1:?Usage : ./release.sh <version>}"
 TAG="v$VERSION"
-TOOLS=/Volumes/SKYRIM/TOOLS/MAC/_tools
+TOOLS="/Volumes/OWC 6To/TAF/DEV/_TOOLS"
 OUT="$HOME/Library/Caches/mTRIM-release/$VERSION"
 ZIP="$OUT/mTRIM-$VERSION-macOS-arm64.zip"
 

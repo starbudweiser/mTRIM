@@ -28,7 +28,7 @@ for f in Socle.swift TitleBand.swift InterfaceZoom.swift; do
   [ -f "$TOOLS/DESIGN/Socle/swift/$f" ] && cp "$TOOLS/DESIGN/Socle/swift/$f" "Sources/$f"
 done
 for f in Updater.swift UpdaterView.swift; do
-  [ -f "$TOOLS/MAC/_tools/shared/$f" ] && cp "$TOOLS/MAC/_tools/shared/$f" "Sources/$f"
+  [ -f "/Volumes/OWC 6To/TAF/DEV/_TOOLS/shared/$f" ] && cp "/Volumes/OWC 6To/TAF/DEV/_TOOLS/shared/$f" "Sources/$f"
 done
 
 # Police Atkinson Hyperlegible Next (OFL) si présente dans CAREERDeSK ou Socle
@@ -67,7 +67,7 @@ cp Resources/Fonts/* "$APP/Contents/Resources/Fonts/" 2>/dev/null || true
 rm -rf build
 
 # Signature locale stable (sKYCRASH Local Signing)
-SIGN="$TOOLS/MAC/_tools/sign_app.sh"
+SIGN="/Volumes/OWC 6To/TAF/DEV/_TOOLS/sign_app.sh"
 if [ -x "$SIGN" ]; then
   "$SIGN" "$APP"
 else
