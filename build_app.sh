@@ -66,7 +66,7 @@ cp Resources/Fonts/* "$APP/Contents/Resources/Fonts/" 2>/dev/null || true
 
 rm -rf build
 
-# Signature locale stable (sKYCRASH Local Signing)
+# Signature stable Developer ID (sign_app.sh)
 SIGN="/Volumes/OWC 6To/TAF/DEV/_TOOLS/sign_app.sh"
 if [ -x "$SIGN" ]; then
   "$SIGN" "$APP"

@@ -41,5 +41,5 @@
 
 ## 4. Build, tests et distribution
 - `DEV=1 ./build_app.sh` → `mTRIM DEV.app` (`fr.stephan.mtrim.dev`, non installée, désenregistrée de LaunchServices).
-- `./build_app.sh` → `mTRIM.app` (`fr.stephan.mtrim`, signée avec `sKYCRASH Local Signing`, installée dans `~/Applications/Applications Personnelles`).
+- `./build_app.sh` → `mTRIM.app` (`fr.stephan.mtrim`, signée Developer ID, installée dans `~/Applications/Applications Personnelles`).
 - Tests intégrés sans fenêtre : `--check-l10n`, `--selftest <fichier>` (silences, détection tics/répétitions, génération FCPXML + XMEML valides, export vidéo).
