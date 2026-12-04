@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var model: AppModel
+    @ObservedObject private var whisper = WhisperModelManager.shared
     @State private var tab = 0
 
     var body: some View {
@@ -109,42 +110,133 @@ struct SettingsView: View {
     }
 
     private var speechSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L.t("set.sttGroup")).font(Theme.font(size: 12, weight: .semibold)).foregroundStyle(Theme.text2).padding(.leading, 6)
-            VStack(spacing: 0) {
-                settingRow {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L.t("set.sttApple")).font(Theme.font(size: 13, weight: .medium))
-                        Text(L.t("set.sttAppleSub")).font(Theme.font(size: 11.5)).foregroundStyle(Theme.text2)
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L.t("set.sttGroup")).font(Theme.font(size: 12, weight: .semibold)).foregroundStyle(Theme.text2).padding(.leading, 6)
+                VStack(spacing: 0) {
+                    settingRow {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L.t("set.sttApple")).font(Theme.font(size: 13, weight: .medium))
+                            Text(L.t("set.sttAppleSub")).font(Theme.font(size: 11.5)).foregroundStyle(Theme.text2)
+                        }
+                        Spacer()
+                        Button { model.transcriptionEngine = .apple } label: {
+                            Image(systemName: model.transcriptionEngine == .apple ? "largecircle.fill.circle" : "circle")
+                                .foregroundStyle(model.transcriptionEngine == .apple ? Theme.accent : Theme.text2)
+                        }.buttonStyle(.plain)
                     }
-                    Spacer()
-                    Button { model.transcriptionEngine = .apple } label: {
-                        Image(systemName: model.transcriptionEngine == .apple ? "largecircle.fill.circle" : "circle")
-                            .foregroundStyle(model.transcriptionEngine == .apple ? Theme.accent : Theme.text2)
-                    }.buttonStyle(.plain)
+                    Divider().background(Theme.line)
+                    settingRow {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 8) {
+                                Text(L.t("set.sttWhisper")).font(Theme.font(size: 13, weight: .medium))
+                                if whisper.selectedModelURL != nil {
+                                    Tag(text: L.t("stt.detectedBadge"), kind: .ok)
+                                } else {
+                                    Tag(text: L.t("stt.missingBadge"), kind: .warn)
+                                }
+                                if !whisper.hasCLI {
+                                    Tag(text: L.t("stt.cliMissing"), kind: .warn)
+                                }
+                            }
+                            if let url = whisper.selectedModelURL {
+                                Text(L.t("set.sttWhisperReady", url.lastPathComponent))
+                                    .font(Theme.font(size: 11.5)).foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.middle)
+                            } else {
+                                Text(L.t("set.sttWhisperMissing"))
+                                    .font(Theme.font(size: 11.5)).foregroundStyle(Theme.text2)
+                            }
+                        }
+                        Spacer()
+                        Button { model.transcriptionEngine = .whisper } label: {
+                            Image(systemName: model.transcriptionEngine == .whisper ? "largecircle.fill.circle" : "circle")
+                                .foregroundStyle(model.transcriptionEngine == .whisper ? Theme.accent : Theme.text2)
+                        }.buttonStyle(.plain)
+                    }
                 }
-                Divider().background(Theme.line)
-                settingRow {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(L.t("set.sttWhisper")).font(Theme.font(size: 13, weight: .medium))
-                        Text(LocalTranscriber.hasWhisperModel ? L.t("set.sttWhisperReady") : L.t("set.sttWhisperMissing"))
-                            .font(Theme.font(size: 11.5)).foregroundStyle(Theme.text2)
-                    }
-                    Spacer()
-                    Button(L.t("set.openModels")) {
-                        try? FileManager.default.createDirectory(at: LocalTranscriber.whisperModelsDir, withIntermediateDirectories: true)
-                        NSWorkspace.shared.open(LocalTranscriber.whisperModelsDir)
-                    }
-                    .buttonStyle(FlatButton(height: 26))
-                    Button { model.transcriptionEngine = .whisper } label: {
-                        Image(systemName: model.transcriptionEngine == .whisper ? "largecircle.fill.circle" : "circle")
-                            .foregroundStyle(model.transcriptionEngine == .whisper ? Theme.accent : Theme.text2)
-                    }.buttonStyle(.plain)
-                }
+                .background(Theme.solid, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
             }
-            .background(Theme.solid, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
+
+            // Dossier des modèles + détection auto + téléchargement auto
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L.t("stt.folderLabel")).font(Theme.font(size: 12, weight: .semibold)).foregroundStyle(Theme.text2).padding(.leading, 6)
+                VStack(spacing: 0) {
+                    settingRow {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(whisper.installDirectory.path)
+                                .font(Theme.font(size: 11.5, mono: true))
+                                .foregroundStyle(Theme.text)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .help(whisper.installDirectory.path)
+                        }
+                        Spacer()
+                        Button(L.t("stt.chooseFolder")) { whisper.chooseFolder() }
+                            .buttonStyle(FlatButton(height: 26))
+                        Button(L.t("stt.rescan")) { whisper.rescan() }
+                            .buttonStyle(FlatButton(height: 26))
+                        Button(L.t("set.openModels")) {
+                            try? FileManager.default.createDirectory(at: whisper.installDirectory, withIntermediateDirectories: true)
+                            NSWorkspace.shared.open(whisper.installDirectory)
+                        }
+                        .buttonStyle(FlatButton(height: 26))
+                    }
+
+                    if whisper.detectedModels.count > 1 {
+                        Divider().background(Theme.line)
+                        settingRow {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 6) {
+                                    ForEach(whisper.detectedModels, id: \.self) { url in
+                                        let active = whisper.selectedModelURL == url
+                                        Button { whisper.selectModel(url) } label: {
+                                            Chip(text: url.lastPathComponent, on: active)
+                                        }.buttonStyle(.plain)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Divider().background(Theme.line)
+                    settingRow {
+                        if whisper.isDownloading {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ProgressView(value: whisper.downloadProgress).tint(Theme.accent)
+                                HStack {
+                                    Text(whisper.downloadStatus ?? "").font(Theme.font(size: 11.5)).foregroundStyle(Theme.text2)
+                                    Spacer()
+                                    Button(L.t("exp.cancel")) { whisper.cancelDownload() }.buttonStyle(FlatButton(height: 24))
+                                }
+                            }
+                        } else {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(WhisperModelManager.recommendedFileName).font(Theme.font(size: 12, weight: .medium, mono: true))
+                                if let status = whisper.downloadStatus {
+                                    Text(status).font(Theme.font(size: 11.5)).foregroundStyle(Theme.text2)
+                                }
+                            }
+                            Spacer()
+                            if !whisper.hasCLI {
+                                Button(whisper.isInstallingCLI ? L.t("stt.installingCLI") : L.t("stt.installCLI")) {
+                                    whisper.installWhisperCLI()
+                                }
+                                .buttonStyle(FlatButton(height: 28))
+                                .disabled(whisper.isInstallingCLI)
+                            }
+                            if whisper.selectedModelURL == nil {
+                                Button(L.t("stt.download")) { whisper.startDownload() }
+                                    .buttonStyle(FlatButton(kind: .primary, height: 28))
+                            }
+                        }
+                    }
+                }
+                .background(Theme.solid, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
+            }
         }
+        .onAppear { whisper.rescan() }
     }
 
     private var updatesSection: some View {

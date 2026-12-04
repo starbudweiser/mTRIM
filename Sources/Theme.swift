@@ -81,16 +81,16 @@ enum Theme {
     static let textNS = dyn(0xf5f5f7, 0x2b2619)
     static let text2NS = dyn(0x98989f, 0x5c533d)
 
-    // Accent et marque identiques à mSLICE : bleu système #0a84ff / #0369a1, marque & segments orange #f08a52 / #d9622b
-    static let accentNS = dyn(0x0a84ff, 0x0369a1)
-    static let onAccentNS = dyn(0xffffff, 0xffffff)
-    static let brandNS = dyn(0xf08a52, 0xd9622b)
-    static let segNS = dyn(0xf08a52, 0xd9622b)
+    // Palette pastel sur surfaces Flat Mat (sombre #131316 / clair sable #ece3d0), contraste ≥ 4,5:1
+    static let accentNS = dyn(0x8ec5ff, 0x3b6ea5)       // bleu pastel / ardoise douce en clair
+    static let onAccentNS = dyn(0x111722, 0xffffff)
+    static let brandNS = dyn(0xf6b08c, 0xc96f45)        // pêche pastel (marque « m »)
+    static let segNS = dyn(0xf6b08c, 0xc96f45)          // pêche pastel (forme d'onde gardée)
 
-    static let okNS = dyn(0x30d158, 0x276038)
-    static let warnNS = dyn(0xff9f0a, 0x764b06)
-    static let dangerNS = dyn(0xff453a, 0x9e2c1b)
-    static let violetNS = dyn(0xbf5af2, 0x7c3aed)
+    static let okNS = dyn(0x8ae3a8, 0x3a7d52)           // menthe pastel
+    static let warnNS = dyn(0xffd084, 0x9c6b16)         // abricot pastel (tics)
+    static let dangerNS = dyn(0xff948e, 0xb8463e)       // corail rose pastel (silences / danger)
+    static let violetNS = dyn(0xd6a8ff, 0x7c52b8)       // lavande pastel (répétitions)
     static let mediaNS = rgb(0x0c0c0e)
 
     static let bg = Color(nsColor: bgNS)

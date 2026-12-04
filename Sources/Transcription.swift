@@ -1,4 +1,5 @@
-// mTRIM — transcription 100 % locale : moteur Apple sur l'appareil (défaut) + Whisper local optionnel.
+// mTRIM — transcription 100 % locale : moteur Apple sur l'appareil (défaut) + Whisper local (détection auto + téléchargement auto).
+import AppKit
 import Foundation
 import Speech
 
@@ -41,38 +42,293 @@ enum TranscriptionError: LocalizedError {
     }
 }
 
+// MARK: - Gestionnaire automatique des modèles Whisper locaux
+
+@MainActor
+final class WhisperModelManager: NSObject, ObservableObject {
+    static let shared = WhisperModelManager()
+    static let recommendedFileName = "ggml-large-v3-turbo-q5_0.bin"
+    static let downloadURL = URL(string: "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin")!
+
+    @Published var customFolderPath: String {
+        didSet {
+            UserDefaults.standard.set(customFolderPath, forKey: "mtrim.whisperFolder")
+            rescan()
+        }
+    }
+    @Published var detectedModels: [URL] = []
+    @Published var selectedModelURL: URL?
+    @Published var hasCLI: Bool = false
+
+    @Published var isDownloading: Bool = false
+    @Published var downloadProgress: Double = 0
+    @Published var downloadStatus: String?
+    @Published var isInstallingCLI: Bool = false
+
+    private var downloadTask: URLSessionDownloadTask?
+    private var downloadSession: URLSession?
+    private var targetDestinationURL: URL?
+
+    private override init() {
+        self.customFolderPath = UserDefaults.standard.string(forKey: "mtrim.whisperFolder") ?? ""
+        super.init()
+        rescan()
+    }
+
+    /// Dossier cible où installer le modèle téléchargé : dossier personnalisé > ~/Modèles IA (si présent) > Application Support/mTRIM/Models.
+    var installDirectory: URL {
+        let fm = FileManager.default
+        if !customFolderPath.isEmpty {
+            return URL(fileURLWithPath: customFolderPath, isDirectory: true)
+        }
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        for name in ["Modèles IA", "Mode\u{0300}les IA", "Models", "AI Models"] {
+            let candidate = home.appendingPathComponent(name, isDirectory: true)
+            var isDir: ObjCBool = false
+            if fm.fileExists(atPath: candidate.path, isDirectory: &isDir), isDir.boolValue {
+                return candidate
+            }
+        }
+        return LocalTranscriber.whisperModelsDir
+    }
+
+    /// Liste des dossiers scannés automatiquement pour détecter un modèle GGML déjà présent sur le Mac.
+    private func searchRoots() -> [URL] {
+        let fm = FileManager.default
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        var roots: [URL] = []
+        if !customFolderPath.isEmpty {
+            roots.append(URL(fileURLWithPath: customFolderPath, isDirectory: true))
+        }
+        roots.append(LocalTranscriber.whisperModelsDir)
+        for rel in ["Modèles IA", "Mode\u{0300}les IA", "Models", "AI Models", ".cache/whisper", "Library/Application Support/whisper"] {
+            roots.append(home.appendingPathComponent(rel, isDirectory: true))
+        }
+        roots.append(URL(fileURLWithPath: "/opt/homebrew/share/whisper-cpp", isDirectory: true))
+
+        var seen = Set<String>()
+        var unique: [URL] = []
+        for r in roots {
+            let std = r.standardizedFileURL.path
+            var isDir: ObjCBool = false
+            if !seen.contains(std), fm.fileExists(atPath: std, isDirectory: &isDir), isDir.boolValue {
+                seen.insert(std)
+                unique.append(r)
+            }
+        }
+        return unique
+    }
+
+    func rescan() {
+        hasCLI = Tools.whisperCLI != nil
+        let fm = FileManager.default
+        var found: [URL] = []
+        var seenPaths = Set<String>()
+
+        for root in searchRoots() {
+            scanDir(root, depth: 0, maxDepth: 3, fm: fm, seen: &seenPaths, out: &found)
+        }
+
+        found.sort { Self.rank($0) > Self.rank($1) }
+        detectedModels = found
+
+        if let saved = UserDefaults.standard.string(forKey: "mtrim.whisperModelPath"),
+           let match = found.first(where: { $0.path == saved }) {
+            selectedModelURL = match
+        } else {
+            selectedModelURL = found.first
+        }
+    }
+
+    func selectModel(_ url: URL) {
+        selectedModelURL = url
+        UserDefaults.standard.set(url.path, forKey: "mtrim.whisperModelPath")
+    }
+
+    private func scanDir(_ dir: URL, depth: Int, maxDepth: Int, fm: FileManager, seen: inout Set<String>, out: inout [URL]) {
+        guard depth <= maxDepth,
+              let items = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey], options: [.skipsHiddenFiles]) else { return }
+        for item in items {
+            let values = try? item.resourceValues(forKeys: [.isDirectoryKey, .fileSizeKey])
+            if values?.isDirectory == true {
+                if depth < maxDepth {
+                    scanDir(item, depth: depth + 1, maxDepth: maxDepth, fm: fm, seen: &seen, out: &out)
+                }
+            } else {
+                let name = item.lastPathComponent.lowercased()
+                let size = values?.fileSize ?? 0
+                if name.hasPrefix("ggml-") && name.hasSuffix(".bin") && size > 20_000_000 {
+                    let std = item.standardizedFileURL.path
+                    if !seen.contains(std) {
+                        seen.insert(std)
+                        out.append(item)
+                    }
+                }
+            }
+        }
+    }
+
+    private static func rank(_ url: URL) -> Int {
+        let n = url.lastPathComponent.lowercased()
+        if n.contains("large-v3-turbo") { return 100 }
+        if n.contains("large-v3") { return 90 }
+        if n.contains("large") { return 80 }
+        if n.contains("medium") { return 60 }
+        if n.contains("small") { return 40 }
+        if n.contains("base") { return 20 }
+        return 10
+    }
+
+    func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = installDirectory
+        if panel.runModal() == .OK, let url = panel.url {
+            customFolderPath = url.path
+        }
+    }
+
+    func startDownload() {
+        guard !isDownloading else { return }
+        let dir = installDirectory
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        } catch {
+            downloadStatus = error.localizedDescription
+            return
+        }
+        let dest = dir.appendingPathComponent(Self.recommendedFileName)
+        targetDestinationURL = dest
+        isDownloading = true
+        downloadProgress = 0
+        downloadStatus = L.t("stt.downloading", 0)
+
+        let config = URLSessionConfiguration.default
+        let session = URLSession(configuration: config, delegate: self, delegateQueue: .main)
+        downloadSession = session
+        let task = session.downloadTask(with: Self.downloadURL)
+        downloadTask = task
+        task.resume()
+    }
+
+    func cancelDownload() {
+        downloadTask?.cancel()
+        downloadTask = nil
+        downloadSession?.invalidateAndCancel()
+        downloadSession = nil
+        isDownloading = false
+        downloadProgress = 0
+        downloadStatus = nil
+    }
+
+    func installWhisperCLI() {
+        guard !isInstallingCLI else { return }
+        let brew = ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"].first { FileManager.default.isExecutableFile(atPath: $0) }
+        guard let brewPath = brew else {
+            downloadStatus = L.t("stt.brewMissing")
+            return
+        }
+        isInstallingCLI = true
+        downloadStatus = L.t("stt.installingCLI")
+        Task {
+            let res = await Run.exec(URL(fileURLWithPath: brewPath), ["install", "whisper-cpp"])
+            self.isInstallingCLI = false
+            self.rescan()
+            self.downloadStatus = res.status == 0 ? L.t("stt.cliInstalled") : res.err.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+}
+
+extension WhisperModelManager: URLSessionDownloadDelegate {
+    nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        let p = totalBytesExpectedToWrite > 0 ? Double(totalBytesWritten) / Double(totalBytesExpectedToWrite) : 0
+        Task { @MainActor in
+            self.downloadProgress = min(max(p, 0), 1)
+            self.downloadStatus = L.t("stt.downloading", Int((self.downloadProgress * 100).rounded()))
+        }
+    }
+
+    nonisolated func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        // Déplace immédiatement le fichier temporaire avant que URLSession ne le supprime
+        let tempCopy = FileManager.default.temporaryDirectory.appendingPathComponent("mTRIM-whisper-\(UUID().uuidString).bin")
+        do {
+            try FileManager.default.moveItem(at: location, to: tempCopy)
+        } catch {
+            Task { @MainActor in
+                self.isDownloading = false
+                self.downloadStatus = error.localizedDescription
+            }
+            return
+        }
+
+        Task { @MainActor in
+            defer {
+                self.isDownloading = false
+                self.downloadTask = nil
+                self.downloadSession?.finishTasksAndInvalidate()
+                self.downloadSession = nil
+            }
+            guard let dest = self.targetDestinationURL else {
+                try? FileManager.default.removeItem(at: tempCopy)
+                return
+            }
+            do {
+                if FileManager.default.fileExists(atPath: dest.path) {
+                    try FileManager.default.removeItem(at: dest)
+                }
+                try FileManager.default.moveItem(at: tempCopy, to: dest)
+                self.downloadProgress = 1
+                self.downloadStatus = L.t("stt.downloadDone", dest.lastPathComponent)
+                self.rescan()
+                self.selectModel(dest)
+            } catch {
+                try? FileManager.default.removeItem(at: tempCopy)
+                self.downloadStatus = error.localizedDescription
+            }
+        }
+    }
+
+    nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        guard let error else { return }
+        let ns = error as NSError
+        if ns.code == NSURLErrorCancelled { return }
+        Task { @MainActor in
+            self.isDownloading = false
+            self.downloadStatus = error.localizedDescription
+            self.downloadTask = nil
+            self.downloadSession?.invalidateAndCancel()
+            self.downloadSession = nil
+        }
+    }
+}
+
+// MARK: - Moteurs de transcription
+
 enum LocalTranscriber {
-    /// Emplacement standard du modèle Whisper local (téléchargé à la demande dans Réglages).
     static var whisperModelsDir: URL {
         let appSup = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         return appSup.appendingPathComponent("mTRIM/Models", isDirectory: true)
     }
 
-    static var defaultWhisperModelURL: URL {
-        whisperModelsDir.appendingPathComponent("ggml-large-v3-turbo-q5_0.bin")
-    }
-
-    static var hasWhisperModel: Bool {
-        FileManager.default.fileExists(atPath: defaultWhisperModelURL.path)
-    }
-
     static func transcribe(
         info: MediaInfo,
         engine: TranscriptionEngine,
-        localeIdentifier: String,
+        speechLang: SpeechLang,
         cancel: CancelToken? = nil,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [TranscriptWord] {
         guard info.audio != nil else { throw TranscriptionError.noAudio }
         switch engine {
         case .apple:
-            return try await transcribeAppleOnDevice(info: info, localeIdentifier: localeIdentifier, cancel: cancel, progress: progress)
+            return try await transcribeAppleOnDevice(info: info, localeIdentifier: speechLang.appleLocale, cancel: cancel, progress: progress)
         case .whisper:
-            return try await transcribeWhisperLocal(info: info, localeIdentifier: localeIdentifier, cancel: cancel, progress: progress)
+            let modelURL = await MainActor.run { WhisperModelManager.shared.selectedModelURL }
+            return try await transcribeWhisperLocal(info: info, modelURL: modelURL, whisperLang: speechLang.whisperCode, cancel: cancel, progress: progress)
         }
     }
 
-    /// Extrait un WAV 16 kHz mono par tranches de 50 s pour la reconnaissance locale Apple (sans limite de durée, 100 % sur l'appareil).
     private static func transcribeAppleOnDevice(
         info: MediaInfo,
         localeIdentifier: String,
@@ -139,7 +395,6 @@ enum LocalTranscriber {
                 if resumed { return }
                 if let error {
                     resumed = true
-                    // Un segment purement silencieux renvoie parfois une erreur "No speech detected" : on renvoie []
                     let msg = error.localizedDescription.lowercased()
                     if msg.contains("no speech") || msg.contains("aucune parole") {
                         cont.resume(returning: [])
@@ -162,16 +417,18 @@ enum LocalTranscriber {
         }
     }
 
-    /// Exécute whisper-cli en local sur un WAV 16 kHz mono et lit les horodatages par mot (JSON).
     private static func transcribeWhisperLocal(
         info: MediaInfo,
-        localeIdentifier: String,
+        modelURL: URL?,
+        whisperLang: String,
         cancel: CancelToken?,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws -> [TranscriptWord] {
         guard let ffmpeg = Tools.ffmpeg else { throw TranscriptionError.ffmpegMissing }
         guard let whisper = Tools.whisperCLI else { throw TranscriptionError.whisperMissing }
-        guard hasWhisperModel else { throw TranscriptionError.whisperModelMissing }
+        guard let modelURL, FileManager.default.fileExists(atPath: modelURL.path) else {
+            throw TranscriptionError.whisperModelMissing
+        }
 
         let tmpDir = FileManager.default.temporaryDirectory.appendingPathComponent("mTRIM-whisper-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
@@ -187,11 +444,10 @@ enum LocalTranscriber {
         guard conv.status == 0 else { throw TranscriptionError.failed(conv.err) }
         progress(0.25)
 
-        let langCode = String(localeIdentifier.prefix(2))
         let res = await Run.exec(whisper, [
-            "-m", defaultWhisperModelURL.path,
+            "-m", modelURL.path,
             "-f", wav.path,
-            "-l", langCode,
+            "-l", whisperLang,
             "-ml", "1",
             "-oj",
             "-of", outBase.path

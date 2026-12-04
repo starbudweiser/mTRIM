@@ -17,7 +17,9 @@ struct TrimOptions: Equatable {
     var padding: Double = 0.12            // 0.00 … 0.40 s
 
     var enableFillers: Bool = true
-    var activeFillers: Set<String> = ["euh", "hum", "du coup", "en fait"]
+    var enableUniversalHesitations: Bool = true
+    var speechLang: SpeechLang = .auto
+    var activeFillers: Set<String> = Detectors.defaultActiveFillers
 
     var enableRepetitions: Bool = true
 
@@ -111,16 +113,16 @@ final class RushDoc: ObservableObject, Identifiable {
         recompute(opts: opts)
     }
 
-    func runTranscription(engine: TranscriptionEngine, locale: String, opts: TrimOptions) async {
+    func runTranscription(engine: TranscriptionEngine, speechLang: SpeechLang, opts: TrimOptions) async {
         isTranscribing = true
         transcribeProgress = 0
         transcribeError = nil
         do {
-            let result = try await LocalTranscriber.transcribe(info: info, engine: engine, localeIdentifier: locale, cancel: cancelToken) { p in
+            let result = try await LocalTranscriber.transcribe(info: info, engine: engine, speechLang: speechLang, cancel: cancelToken) { p in
                 Task { @MainActor in self.transcribeProgress = p }
             }
             words = result
-            fillerCuts = Detectors.detectFillers(words: result, activeFillers: opts.activeFillers)
+            fillerCuts = Detectors.detectFillers(words: result, activeFillers: opts.activeFillers, includeUniversalHesitations: opts.enableUniversalHesitations)
             repetitionCuts = Detectors.detectRepetitions(words: result)
             recompute(opts: opts)
         } catch {
@@ -130,7 +132,7 @@ final class RushDoc: ObservableObject, Identifiable {
     }
 
     func recomputeFillers(opts: TrimOptions) {
-        fillerCuts = Detectors.detectFillers(words: words, activeFillers: opts.activeFillers)
+        fillerCuts = Detectors.detectFillers(words: words, activeFillers: opts.activeFillers, includeUniversalHesitations: opts.enableUniversalHesitations)
         recompute(opts: opts)
     }
 
@@ -314,16 +316,8 @@ final class AppModel: ObservableObject {
 
     func transcribeCurrent() {
         guard let doc = current else { return }
-        let locale: String = {
-            switch L.lang {
-            case .fr: return "fr-FR"
-            case .en: return "en-US"
-            case .es: return "es-ES"
-            case .it: return "it-IT"
-            }
-        }()
         Task {
-            await doc.runTranscription(engine: transcriptionEngine, locale: locale, opts: opts)
+            await doc.runTranscription(engine: transcriptionEngine, speechLang: opts.speechLang, opts: opts)
             if let err = doc.transcribeError { flash(err) }
         }
     }

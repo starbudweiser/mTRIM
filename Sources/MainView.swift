@@ -637,8 +637,40 @@ struct CutsTabView: View {
                 ))
             }
 
+            // Sélecteur de langue de parole / tics (Auto, FR, EN, ES, IT)
+            HStack(spacing: 3) {
+                ForEach(SpeechLang.allCases) { sl in
+                    Button {
+                        model.opts.speechLang = sl
+                    } label: {
+                        Text(sl.shortLabel)
+                            .font(Theme.font(size: 10.5, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 22)
+                            .foregroundStyle(model.opts.speechLang == sl ? Theme.onAccent : Theme.text2)
+                            .background(model.opts.speechLang == sl ? Theme.accent : .clear, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(2)
+            .background(Theme.ctl, in: Capsule())
+
+            // Interrupteur onomatopées / hésitations multilangues
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(L.t("cuts.hesitations")).font(Theme.font(size: 11.5, weight: .medium)).foregroundStyle(Theme.text)
+                    Text("euh · uh · um · erm · hmm · ah · eh · ähm…").font(Theme.font(size: 10.5)).foregroundStyle(Theme.text2).lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                FlatSwitch(isOn: Binding(
+                    get: { model.opts.enableUniversalHesitations },
+                    set: { model.opts.enableUniversalHesitations = $0; model.recomputeFillersCurrent() }
+                ))
+            }
+
             FlowChipsLayout(spacing: 5) {
-                ForEach(Detectors.defaultFillers, id: \.self) { word in
+                ForEach(Detectors.chips(for: model.opts.speechLang), id: \.self) { word in
                     let active = model.opts.activeFillers.contains(word)
                     Button {
                         if active { model.opts.activeFillers.remove(word) }
@@ -655,9 +687,9 @@ struct CutsTabView: View {
                 ProgressView(value: doc.transcribeProgress).tint(Theme.accent)
                 Text(L.t("cuts.transcribing", Int((doc.transcribeProgress * 100).rounded())))
                     .font(Theme.font(size: 11.5)).foregroundStyle(Theme.text2)
-            } else if doc.words.isEmpty {
+            } else {
                 Button { model.transcribeCurrent() } label: {
-                    Text(L.t("cuts.runSTT")).frame(maxWidth: .infinity)
+                    Text(doc.words.isEmpty ? L.t("cuts.runSTT") : L.t("cuts.rerunSTT")).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(FlatButton())
             }

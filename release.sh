@@ -29,19 +29,19 @@ if [ -z "${PUBLISH_ONLY:-}" ]; then
   SHA="$(awk '{print $1}' "$ZIP.sha256")"
   cat > "$OUT/notes.md" <<EOF
 <!-- notes:fr -->
-Première version de mTRIM : suppression locale des silences, tics de langage et prises ratées, synchronisation multicam et export FCPXML (Final Cut Pro / DaVinci Resolve), XMEML (Premiere Pro) ou vidéo directe.
+mTRIM $VERSION : palette pastel Flat Mat, détection et téléchargement automatiques des modèles Whisper locaux (dossier personnalisable), installation de whisper-cpp en un clic, détection multilangue des onomatopées et sons d'hésitation (Auto / FR / EN / ES / IT).
 
 SHA-256 : \`$SHA\`
 <!-- notes:en -->
-Initial release of mTRIM: local removal of silences, filler words and bad takes, multicam audio sync, and export to FCPXML (Final Cut Pro / DaVinci Resolve), XMEML (Premiere Pro) or assembled video.
+mTRIM $VERSION: Flat Mat pastel palette, automatic detection and download of local Whisper models (custom folder support), one-click whisper-cpp install, and multilingual hesitation sounds and filler detection (Auto / FR / EN / ES / IT).
 
 SHA-256: \`$SHA\`
 <!-- notes:es -->
-Primera versión de mTRIM: eliminación local de silencios, muletillas y tomas fallidas, sincronización multicámara y exportación a FCPXML (Final Cut Pro / DaVinci Resolve), XMEML (Premiere Pro) o vídeo directo.
+mTRIM $VERSION: paleta pastel Flat Mat, detección y descarga automáticas de modelos Whisper locales (carpeta personalizable), instalación de whisper-cpp en un clic y detección multilingüe de muletillas y sonidos de duda (Auto / FR / EN / ES / IT).
 
 SHA-256: \`$SHA\`
 <!-- notes:it -->
-Prima versione di mTRIM: rimozione locale di silenzi, intercalari e ciak sbagliati, sincronizzazione multicam ed esportazione in FCPXML (Final Cut Pro / DaVinci Resolve), XMEML (Premiere Pro) o video diretto.
+mTRIM $VERSION: palette pastello Flat Mat, rilevamento e download automatici dei modelli Whisper locali (cartella personalizzabile), installazione di whisper-cpp in un clic e rilevamento multilingua di intercalari e suoni di esitazione (Auto / FR / EN / ES / IT).
 
 SHA-256: \`$SHA\`
 EOF

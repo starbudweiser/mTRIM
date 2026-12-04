@@ -3,10 +3,11 @@
 //   1. window.styleMask = [.titled, .closable, .miniaturizable, .resizable] ; window.title = "<Appli>" ; WindowChrome.apply(window)
 //   2. délégué de la fenêtre : WindowChrome.placeButtons(window) après l'affichage (DispatchQueue.main.async), dans
 //      windowDidResize, windowDidBecomeKey, windowDidResignKey et windowDidExitFullScreen
-//   3. vue racine : VStack(spacing: 0) { TitleBand(name: "mAPP") { actions de la page } ; colonnes avec marges space-3 }
+//   3. vue racine : VStack(spacing: 0) { TitleBand(name: "mAPP") ; colonnes avec marges space-3 }
 //      .ignoresSafeArea(.container, edges: .top)
-//   4. boutons du bandeau : SocleButtonStyle(.secondary / .action, height: WindowChrome.buttonHeight)
-// Le titre de page et son sous-titre restent sous le bandeau, en tête de la colonne de contenu.
+//   4. en tête de la colonne de contenu : PageHeader(title:subtitle:) { actions de la page }, boutons
+//      SocleButtonStyle(.primary / .action, height: WindowChrome.buttonHeight)
+// Le bandeau ne porte que le nom : les actions sont face au titre de page, alignées à droite.
 import AppKit
 import SwiftUI
 
@@ -15,7 +16,7 @@ enum WindowChrome {
     static let barHeight: CGFloat = 52
     /// Distance entre le bord gauche de la fenêtre et le nom de l'appli.
     static let nameX: CGFloat = 104
-    /// 28 px dans le bandeau de 52 : 12 px d'air au-dessus et au-dessous.
+    /// Hauteur des boutons d'action de la page.
     static let buttonHeight: CGFloat = 28
     /// Taille de l'interface choisie dans l'appli (1 : normale). Le bandeau est alors dessiné à cette échelle.
     static var scale: CGFloat = 1
@@ -70,23 +71,35 @@ struct WindowDragArea: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 }
 
-/// Bandeau du haut : nom de l'appli (minuscule colorée, par `Socle.brand`) à droite des boutons de fenêtre, actions au bout.
-struct TitleBand<Actions: View>: View {
+/// Bandeau du haut : nom de l'appli (minuscule colorée, par `Socle.brand`) à droite des boutons de fenêtre.
+struct TitleBand: View {
     let name: String
+
+    var body: some View {
+        Text(branded: name).font(.system(size: 15, weight: .bold)).foregroundStyle(Socle.C.textStrong)
+            .allowsHitTesting(false)
+            .padding(.leading, WindowChrome.nameX)
+            .frame(maxWidth: .infinity, minHeight: WindowChrome.barHeight, maxHeight: WindowChrome.barHeight, alignment: .leading)
+            .background(WindowDragArea())
+            .background(Socle.C.surfaceRaised)
+            .overlay(alignment: .bottom) { Rectangle().fill(Socle.C.border).frame(height: 1).allowsHitTesting(false) }
+    }
+}
+
+/// Titre de page et sous-titre, avec les actions de la page face au titre, alignées à droite.
+struct PageHeader<Actions: View>: View {
+    let title: String
+    let subtitle: String
     @ViewBuilder let actions: Actions
 
     var body: some View {
-        HStack(spacing: Socle.M.space3) {
-            Text(branded: name).font(.system(size: 15, weight: .bold)).foregroundStyle(Socle.C.textStrong)
-                .allowsHitTesting(false)
-            Spacer(minLength: Socle.M.space3).allowsHitTesting(false)
-            HStack(spacing: Socle.M.space2) { actions }.fixedSize()
+        VStack(alignment: .leading, spacing: 2) {
+            // En surimpression : les boutons (28 px) restent centrés sur le titre sans déplacer le sous-titre.
+            Text(title).socle(Socle.T.heading).foregroundStyle(Socle.C.textStrong)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .trailing) { HStack(spacing: Socle.M.space2) { actions }.fixedSize() }
+            Text(subtitle).socle(Socle.T.meta).foregroundStyle(Socle.C.textMuted).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.leading, WindowChrome.nameX)
-        .padding(.trailing, Socle.M.space3)
-        .frame(maxWidth: .infinity, minHeight: WindowChrome.barHeight, maxHeight: WindowChrome.barHeight)
-        .background(WindowDragArea())
-        .background(Socle.C.surfaceRaised)
-        .overlay(alignment: .bottom) { Rectangle().fill(Socle.C.border).frame(height: 1).allowsHitTesting(false) }
+        .frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading)
     }
 }

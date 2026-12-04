@@ -1,4 +1,4 @@
-// mTRIM — détection des tics de langage, répétitions/prises ratées et fusion en segments finaux.
+// mTRIM — détection des tics de langage (multilangue + onomatopées d'hésitation), répétitions/prises ratées et fusion en segments finaux.
 import Foundation
 
 enum CutKind: String, Sendable, CaseIterable {
@@ -40,17 +40,95 @@ struct KeptSegment: Identifiable, Sendable, Equatable {
     var duration: Double { max(0, end - start) }
 }
 
+enum SpeechLang: String, CaseIterable, Identifiable {
+    case auto
+    case fr
+    case en
+    case es
+    case it
+
+    var id: String { rawValue }
+    var shortLabel: String {
+        switch self {
+        case .auto: return "Auto"
+        case .fr: return "FR"
+        case .en: return "EN"
+        case .es: return "ES"
+        case .it: return "IT"
+        }
+    }
+
+    var appleLocale: String {
+        switch self {
+        case .auto:
+            switch L.lang {
+            case .fr: return "fr-FR"
+            case .en: return "en-US"
+            case .es: return "es-ES"
+            case .it: return "it-IT"
+            }
+        case .fr: return "fr-FR"
+        case .en: return "en-US"
+        case .es: return "es-ES"
+        case .it: return "it-IT"
+        }
+    }
+
+    var whisperCode: String {
+        self == .auto ? "auto" : rawValue
+    }
+}
+
 enum Detectors {
-    static let defaultFillers: [String] = ["euh", "hum", "du coup", "en fait", "ben", "voilà", "um", "uh", "like"]
+    /// Sons d'hésitation et onomatopées universels (FR, EN, ES, IT, DE…) : captés automatiquement avec variantes allongées (euhhh, ummm, uhhh, hmmm…).
+    static let universalHesitations: Set<String> = [
+        "euh", "eu", "uh", "um", "erm", "er", "hm", "hmm", "hum", "mm", "mmh", "mhm",
+        "ah", "eh", "oh", "uhh", "umm", "uh-huh", "uhhuh", "ahem", "ehm", "bah", "ben",
+        "äh", "ähm", "pff", "tsk", "hm-hm"
+    ]
+
+    private static let stretchedHesitationRegex = try! NSRegularExpression(
+        pattern: #"^(e+u+h+|u+h+|u+m+|e+r+m*|h+u*m+|m+h+m*|a+h+|e+h+m*|o+h+|ä+h+m*|u+h-?h+u+h+|p+f+)$"#,
+        options: [.caseInsensitive]
+    )
+
+    static let fillersByLang: [SpeechLang: [String]] = [
+        .fr: ["euh", "hum", "ben", "bah", "du coup", "en fait", "voilà", "genre", "quoi", "tu vois"],
+        .en: ["um", "uh", "erm", "er", "like", "you know", "i mean", "actually", "basically", "kind of", "sort of", "literally"],
+        .es: ["eh", "este", "o sea", "pues", "bueno", "vale", "entonces"],
+        .it: ["ehm", "allora", "cioè", "tipo", "diciamo", "praticamente", "ecco"],
+        .auto: ["euh", "hum", "du coup", "en fait", "um", "uh", "erm", "like", "you know", "i mean", "actually", "o sea", "allora", "cioè"]
+    ]
+
+    static func chips(for lang: SpeechLang) -> [String] {
+        fillersByLang[lang] ?? fillersByLang[.auto]!
+    }
+
+    static let defaultActiveFillers: Set<String> = [
+        "euh", "hum", "du coup", "en fait",
+        "um", "uh", "erm", "er", "like", "you know", "i mean",
+        "eh", "o sea", "ehm", "cioè"
+    ]
 
     static func normalize(_ text: String) -> String {
         text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
             .trimmingCharacters(in: .punctuationCharacters.union(.whitespacesAndNewlines))
     }
 
-    /// Repère les tics de langage (1 ou 2 mots consécutifs) dans la transcription.
-    static func detectFillers(words: [TranscriptWord], activeFillers: Set<String>) -> [CutRegion] {
-        guard !words.isEmpty, !activeFillers.isEmpty else { return [] }
+    static func isUniversalHesitation(_ normalized: String) -> Bool {
+        guard !normalized.isEmpty else { return false }
+        if universalHesitations.contains(normalized) { return true }
+        let range = NSRange(normalized.startIndex ..< normalized.endIndex, in: normalized)
+        return stretchedHesitationRegex.firstMatch(in: normalized, range: range) != nil
+    }
+
+    /// Repère les tics de langage (1 ou 2 mots consécutifs) et les onomatopées d'hésitation multilangues dans la transcription.
+    static func detectFillers(
+        words: [TranscriptWord],
+        activeFillers: Set<String>,
+        includeUniversalHesitations: Bool = true
+    ) -> [CutRegion] {
+        guard !words.isEmpty else { return [] }
         let normalizedSet = Set(activeFillers.map(normalize).filter { !$0.isEmpty })
         let singles = normalizedSet.filter { !$0.contains(" ") }
         let doubles = normalizedSet.filter { $0.contains(" ") }
@@ -68,7 +146,7 @@ enum Detectors {
                     continue
                 }
             }
-            if singles.contains(w0) {
+            if singles.contains(w0) || (includeUniversalHesitations && isUniversalHesitation(w0)) {
                 cuts.append(CutRegion(start: words[i].start, end: words[i].end, kind: .filler, label: words[i].text))
             }
             i += 1
@@ -169,7 +247,6 @@ enum CutPlanner {
             allRegions.append(r)
         }
 
-        // Fusion des intervalles effectivement coupés
         let activeIntervals = allRegions
             .filter { !$0.keptOverride && $0.end > $0.start }
             .sorted { $0.start < $1.start }
