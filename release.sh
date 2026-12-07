@@ -29,19 +29,19 @@ if [ -z "${PUBLISH_ONLY:-}" ]; then
   SHA="$(awk '{print $1}' "$ZIP.sha256")"
   cat > "$OUT/notes.md" <<EOF
 <!-- notes:fr -->
-mTRIM $VERSION : correction de l'export vidéo direct avec FFmpeg 8 (remplacement de -filter_complex_script par -filter_complex / -/filter_complex).
+mTRIM $VERSION : contraste renforcé de la timeline et des pastilles du lecteur (suppression du ton sur ton entre forme d'onde, coupes et tête de lecture).
 
 SHA-256 : \`$SHA\`
 <!-- notes:en -->
-mTRIM $VERSION: fixed direct video export with FFmpeg 8 (replaced -filter_complex_script with -filter_complex / -/filter_complex).
+mTRIM $VERSION: improved timeline and player badge contrast (eliminated tone-on-tone overlap between waveform, cuts and playhead).
 
 SHA-256: \`$SHA\`
 <!-- notes:es -->
-mTRIM $VERSION: corrección de la exportación de vídeo directo con FFmpeg 8 (sustitución de -filter_complex_script por -filter_complex / -/filter_complex).
+mTRIM $VERSION: mejora del contraste en la línea de tiempo y en las etiquetas del reproductor (sin colores tono sobre tono).
 
 SHA-256: \`$SHA\`
 <!-- notes:it -->
-mTRIM $VERSION: correzione dell'esportazione video diretta con FFmpeg 8 (sostituzione di -filter_complex_script con -filter_complex / -/filter_complex).
+mTRIM $VERSION: contrasto migliorato nella timeline e nei badge del lettore (rimozione dei colori tono su tono).
 
 SHA-256: \`$SHA\`
 EOF

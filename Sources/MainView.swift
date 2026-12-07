@@ -324,17 +324,17 @@ struct PlayerCardView: View {
                     overlayPill(doc.name, fill: .black.opacity(0.62))
                     Spacer()
                     if let cut = activeCut {
-                        overlayPill(cutStatusText(cut.kind), fill: cutStatusColor(cut.kind), bold: true)
+                        overlayPill(cutStatusText(cut.kind), fill: cutStatusColor(cut.kind), fg: Theme.onAccent, bold: true)
                     } else if let idx = segmentIndex {
-                        overlayPill(L.t("player.speech", idx + 1, doc.keptSegments.count), fill: Theme.ok.opacity(0.85), bold: true)
+                        overlayPill(L.t("player.speech", idx + 1, doc.keptSegments.count), fill: Theme.ok, fg: Theme.onAccent, bold: true)
                     }
                 }
                 Spacer()
                 HStack {
-                    overlayPill(Fmt.time(player.time), fill: .black.opacity(0.62), mono: true)
+                    overlayPill(Fmt.time(player.time), fill: .black.opacity(0.68), mono: true)
                     Spacer()
                     if doc.hasVideo {
-                        overlayPill(L.t("player.frame", Int(player.time * doc.info.fps + 0.5), Fmt.fps(doc.info.fps)), fill: .black.opacity(0.62))
+                        overlayPill(L.t("player.frame", Int(player.time * doc.info.fps + 0.5), Fmt.fps(doc.info.fps)), fill: .black.opacity(0.68))
                     }
                 }
             }
@@ -345,11 +345,11 @@ struct PlayerCardView: View {
         .frame(maxHeight: .infinity)
     }
 
-    private func overlayPill(_ text: String, fill: Color, bold: Bool = false, mono: Bool = false) -> some View {
+    private func overlayPill(_ text: String, fill: Color, fg: Color = .white, bold: Bool = false, mono: Bool = false) -> some View {
         Text(text)
             .font(Theme.font(size: mono ? 12.5 : 11.5, weight: (bold || mono) ? .semibold : .regular, mono: mono))
             .monospacedDigit()
-            .foregroundStyle(.white)
+            .foregroundStyle(fg)
             .lineLimit(1)
             .padding(.horizontal, 10)
             .frame(height: 22)

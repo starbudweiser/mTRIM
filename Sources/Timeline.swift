@@ -27,13 +27,13 @@ final class TimelineNSView: NSView {
         wantsLayer = true
         layerContentsRedrawPolicy = .duringViewResize
         clipsToBounds = true
-        playLayer.backgroundColor = Theme.dangerNS.cgColor
+        playLayer.backgroundColor = Theme.textNS.cgColor
         playLayer.zPosition = 10
         bubble.fontSize = 10
-        bubble.font = NSFont.monospacedSystemFont(ofSize: 10, weight: .semibold)
+        bubble.font = NSFont.monospacedSystemFont(ofSize: 10, weight: .bold)
         bubble.alignmentMode = .center
-        bubble.foregroundColor = NSColor.white.cgColor
-        bubble.backgroundColor = Theme.dangerNS.cgColor
+        bubble.foregroundColor = Theme.bgNS.cgColor
+        bubble.backgroundColor = Theme.textNS.cgColor
         bubble.cornerRadius = 4
         bubble.zPosition = 11
         bubble.contentsScale = NSScreen.main?.backingScaleFactor ?? 2
@@ -167,20 +167,27 @@ final class TimelineNSView: NSView {
         ctx.setFillColor(Theme.textNS.withAlphaComponent(0.05).cgColor)
         ctx.fill(waveRect)
 
+        // Mise à jour dynamique des couleurs de la tête de lecture selon le thème (contraste fort, zéro ton sur ton)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            playLayer.backgroundColor = Theme.textNS.cgColor
+            bubble.backgroundColor = Theme.textNS.cgColor
+            bubble.foregroundColor = Theme.bgNS.cgColor
+        }
+
         // Bandes colorées de coupes actives
         let activeCuts = d.regions.filter { !$0.keptOverride && $0.end >= t0 && $0.start <= t1 }
         for r in activeCuts {
             let rx = x(r.start)
             let rw = max(x(r.end) - rx, 1.5)
             let c = cutColor(r.kind)
-            ctx.setFillColor(c.withAlphaComponent(0.18).cgColor)
+            ctx.setFillColor(c.withAlphaComponent(0.24).cgColor)
             ctx.fill(CGRect(x: rx, y: waveY, width: rw, height: Self.waveH))
-            ctx.setFillColor(c.withAlphaComponent(0.65).cgColor)
+            ctx.setFillColor(c.withAlphaComponent(0.85).cgColor)
             ctx.fill(CGRect(x: rx, y: waveY, width: 1, height: Self.waveH))
             ctx.fill(CGRect(x: rx + rw - 1, y: waveY, width: 1, height: Self.waveH))
         }
 
-        // Bâtons de forme d'onde
+        // Bâtons de forme d'onde : bleu pastel pour la parole gardée (contraste net face aux coupes rose/abricot/lavande)
         if let prof = d.loudness {
             let mid = waveY + Self.waveH / 2
             let half = Self.waveH / 2 - 4
@@ -195,9 +202,13 @@ final class TimelineNSView: NSView {
                 let rect = CGRect(x: px, y: mid - h / 2, width: barW, height: h)
                 let midT = (ta + tb) * 0.5
                 if let hit = activeCuts.first(where: { midT >= $0.start && midT <= $0.end }) {
-                    ctx.setFillColor(cutColor(hit.kind).withAlphaComponent(hit.kind == .silence ? 0.45 : 0.9).cgColor)
+                    if hit.kind == .silence {
+                        ctx.setFillColor(Theme.text2NS.withAlphaComponent(0.35).cgColor)
+                    } else {
+                        ctx.setFillColor(cutColor(hit.kind).withAlphaComponent(0.95).cgColor)
+                    }
                 } else {
-                    ctx.setFillColor(Theme.segNS.cgColor)
+                    ctx.setFillColor(Theme.accentNS.cgColor)
                 }
                 ctx.addPath(CGPath(roundedRect: rect, cornerWidth: 1, cornerHeight: 1, transform: nil))
                 ctx.fillPath()
