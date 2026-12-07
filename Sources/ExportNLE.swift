@@ -51,12 +51,30 @@ enum ExportNLE {
             .replacingOccurrences(of: "'", with: "&apos;")
     }
 
-    /// Temps rationnel exact FCPXML calé sur l'image (`frames*100 / (fps*100) s`).
+    /// Cadence en fraction exacte : 29,97 = 30000/1001.
+    static func rate(_ fps: Double) -> (num: Int, den: Int, ntsc: Bool) {
+        let n = Int(fps.rounded())
+        if abs(fps - Double(n)) < 0.001 { return (n, 1, false) }
+        if abs(fps - Double(n) * 1000 / 1001) < 0.005 { return (n * 1000, 1001, true) }
+        return (Int((fps * 100).rounded()), 100, false)
+    }
+
+    /// Temps rationnel FCPXML calé sur l'image.
     private static func fcpxTime(_ seconds: Double, fps: Double) -> String {
-        let tb = Int((fps * 100).rounded())
-        let frames = Int((max(0, seconds) * fps).rounded())
+        let r = rate(fps)
+        let frames = Int((max(0, seconds) * Double(r.num) / Double(r.den)).rounded())
         if frames == 0 { return "0s" }
-        return "\(frames * 100)/\(tb)s"
+        return "\(frames * r.den)/\(r.num)s"
+    }
+
+    /// Ne garde que les portions (en temps maître) présentes dans toutes les pistes.
+    static func covered(_ segments: [KeptSegment], by tracks: [ExportTrackItem]) -> [KeptSegment] {
+        let lo = tracks.map { -$0.offsetSeconds }.max() ?? 0
+        let hi = tracks.map { $0.info.duration - $0.offsetSeconds }.min() ?? 0
+        return segments.compactMap {
+            let a = max($0.start, lo), b = min($0.end, hi)
+            return b - a >= 0.05 ? KeptSegment(start: a, end: b) : nil
+        }
     }
 
     /// Génère un projet FCPXML 1.11 valide (Final Cut Pro & DaVinci Resolve), timeline unique + pistes multicam synchronisées.
@@ -68,7 +86,7 @@ enum ExportNLE {
     ) -> String {
         guard let primary = tracks.first else { return "" }
         let fps = primary.info.fps
-        let tb = Int((fps * 100).rounded())
+        let r = rate(fps)
         let width = primary.info.video?.width ?? 1920
         let height = primary.info.video?.height ?? 1080
         let audioRate = primary.info.audio?.sampleRate ?? 48000
@@ -79,7 +97,7 @@ enum ExportNLE {
         <!DOCTYPE fcpxml>
         <fcpxml version="1.11">
           <resources>
-            <format id="r1" name="FFVideoFormat\(height)p\(Int(fps.rounded()))" frameDuration="100/\(tb)s" width="\(width)" height="\(height)" colorSpace="1-1-1 (Rec. 709)"/>
+            <format id="r1" name="FFVideoFormat\(height)p\(Int(fps.rounded()))" frameDuration="\(r.den)/\(r.num)s" width="\(width)" height="\(height)" colorSpace="1-1-1 (Rec. 709)"/>
 
         """
 
@@ -92,7 +110,7 @@ enum ExportNLE {
             let ch = t.info.audio?.channels ?? 2
             let sr = t.info.audio?.sampleRate ?? 48000
             xml += """
-                <asset id="\(rid)" name="\(name)" start="0s" duration="\(fcpxTime(t.info.duration, fps: fps))" hasVideo="\(hasV)" format="r1" hasAudio="\(hasA)" audioSources="\(hasA)" audioChannels="\(ch)" audioRate="\(sr)">
+                <asset id="\(rid)" name="\(name)" start="\(fcpxTime(t.info.startTimecode, fps: fps))" duration="\(fcpxTime(t.info.duration, fps: fps))" hasVideo="\(hasV)" format="r1" hasAudio="\(hasA)" audioSources="\(hasA)" audioChannels="\(ch)" audioRate="\(sr)">
                   <media-rep kind="original-media" src="\(src)"/>
                 </asset>
 
@@ -113,7 +131,7 @@ enum ExportNLE {
         var timelineCursor = 0.0
         for (segIdx, seg) in segments.enumerated() {
             let pName = xmlEscape(primary.info.url.deletingPathExtension().lastPathComponent)
-            let start = max(0, seg.start + primary.offsetSeconds)
+            let start = primary.info.startTimecode + max(0, seg.start + primary.offsetSeconds)
             let dur = seg.duration
             let offsetStr = fcpxTime(timelineCursor, fps: fps)
             let startStr = fcpxTime(start, fps: fps)
@@ -122,7 +140,7 @@ enum ExportNLE {
             if tracks.count == 1 {
                 xml += "            <asset-clip ref=\"r2\" offset=\"\(offsetStr)\" name=\"\(pName)\" start=\"\(startStr)\" duration=\"\(durStr)\""
                 if includeMarkers && segIdx > 0 {
-                    xml += ">\n              <marker start=\"\(startStr)\" duration=\"100/\(tb)s\" value=\"mTRIM cut\"/>\n            </asset-clip>\n"
+                    xml += ">\n              <marker start=\"\(startStr)\" duration=\"\(r.den)/\(r.num)s\" value=\"mTRIM cut\"/>\n            </asset-clip>\n"
                 } else {
                     xml += "/>\n"
                 }
@@ -131,11 +149,11 @@ enum ExportNLE {
                 for (tIdx, t) in tracks.dropFirst().enumerated() {
                     let lane = t.info.isAudioOnly ? -(tIdx + 1) : (tIdx + 1)
                     let tName = xmlEscape(t.info.url.deletingPathExtension().lastPathComponent)
-                    let tStart = max(0, seg.start + t.offsetSeconds)
+                    let tStart = t.info.startTimecode + max(0, seg.start + t.offsetSeconds)
                     xml += "              <asset-clip ref=\"r\(tIdx + 3)\" lane=\"\(lane)\" offset=\"\(startStr)\" name=\"\(tName)\" start=\"\(fcpxTime(tStart, fps: fps))\" duration=\"\(durStr)\"/>\n"
                 }
                 if includeMarkers && segIdx > 0 {
-                    xml += "              <marker start=\"\(startStr)\" duration=\"100/\(tb)s\" value=\"mTRIM cut\"/>\n"
+                    xml += "              <marker start=\"\(startStr)\" duration=\"\(r.den)/\(r.num)s\" value=\"mTRIM cut\"/>\n"
                 }
                 xml += "            </asset-clip>\n"
             }
@@ -153,6 +171,13 @@ enum ExportNLE {
         return xml
     }
 
+    private static func timecodeXML(_ info: MediaInfo, tb: Int, ntsc: String, fps: Double) -> String {
+        guard !info.timecode.isEmpty else { return "" }
+        let frame = Int((info.startTimecode * fps).rounded())
+        let format = info.timecode.contains(";") ? "DF" : "NDF"
+        return "<timecode><rate><timebase>\(tb)</timebase><ntsc>\(ntsc)</ntsc></rate><string>\(xmlEscape(info.timecode))</string><frame>\(frame)</frame><displayformat>\(format)</displayformat></timecode>"
+    }
+
     /// Génère un projet Premiere Pro XMEML v4 (`.xml`) compatible Premiere Pro et DaVinci Resolve.
     static func makePremiereXML(
         projectName: String,
@@ -162,6 +187,7 @@ enum ExportNLE {
         guard let primary = tracks.first else { return "" }
         let fps = primary.info.fps
         let tb = Int(fps.rounded())
+        let ntsc = rate(fps).ntsc ? "TRUE" : "FALSE"
         let width = primary.info.video?.width ?? 1920
         let height = primary.info.video?.height ?? 1080
         let sr = primary.info.audio?.sampleRate ?? 48000
@@ -175,14 +201,14 @@ enum ExportNLE {
           <sequence id="seq-1">
             <name>\(safeProj)</name>
             <duration>\(totalFrames)</duration>
-            <rate><timebase>\(tb)</timebase><ntsc>FALSE</ntsc></rate>
+            <rate><timebase>\(tb)</timebase><ntsc>\(ntsc)</ntsc></rate>
             <media>
               <video>
                 <format>
                   <samplecharacteristics>
                     <width>\(width)</width>
                     <height>\(height)</height>
-                    <rate><timebase>\(tb)</timebase><ntsc>FALSE</ntsc></rate>
+                    <rate><timebase>\(tb)</timebase><ntsc>\(ntsc)</ntsc></rate>
                   </samplecharacteristics>
                 </format>
 
@@ -204,7 +230,7 @@ enum ExportNLE {
                           <clipitem id="vclip-\(tIdx)-\(sIdx)">
                             <name>\(fName)</name>
                             <duration>\(fDur)</duration>
-                            <rate><timebase>\(tb)</timebase><ntsc>FALSE</ntsc></rate>
+                            <rate><timebase>\(tb)</timebase><ntsc>\(ntsc)</ntsc></rate>
                             <start>\(cursor)</start>
                             <end>\(cursor + lenF)</end>
                             <in>\(inF)</in>
@@ -213,7 +239,8 @@ enum ExportNLE {
                               <name>\(fName)</name>
                               <pathurl>\(fURL)</pathurl>
                               <duration>\(fDur)</duration>
-                              <rate><timebase>\(tb)</timebase><ntsc>FALSE</ntsc></rate>
+                              <rate><timebase>\(tb)</timebase><ntsc>\(ntsc)</ntsc></rate>
+                              \(timecodeXML(t.info, tb: tb, ntsc: ntsc, fps: fps))
                             </file>
                           </clipitem>
 
@@ -246,7 +273,7 @@ enum ExportNLE {
                           <clipitem id="aclip-\(tIdx)-\(sIdx)">
                             <name>\(fName)</name>
                             <duration>\(fDur)</duration>
-                            <rate><timebase>\(tb)</timebase><ntsc>FALSE</ntsc></rate>
+                            <rate><timebase>\(tb)</timebase><ntsc>\(ntsc)</ntsc></rate>
                             <start>\(cursor)</start>
                             <end>\(cursor + lenF)</end>
                             <in>\(inF)</in>
@@ -255,7 +282,8 @@ enum ExportNLE {
                               <name>\(fName)</name>
                               <pathurl>\(fURL)</pathurl>
                               <duration>\(fDur)</duration>
-                              <rate><timebase>\(tb)</timebase><ntsc>FALSE</ntsc></rate>
+                              <rate><timebase>\(tb)</timebase><ntsc>\(ntsc)</ntsc></rate>
+                              \(timecodeXML(t.info, tb: tb, ntsc: ntsc, fps: fps))
                             </file>
                           </clipitem>
 

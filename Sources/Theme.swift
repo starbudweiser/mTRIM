@@ -18,6 +18,10 @@ enum Appearance: String, CaseIterable, Identifiable {
 
 enum Theme {
     static var readableFont = false
+    /// Taille du texte seul (1 à 1,5), cumulable avec la taille de l'interface.
+    static var textScale: CGFloat = 1
+    /// Dimension d'un contenant de texte : suit la taille du texte.
+    static func s(_ v: CGFloat) -> CGFloat { (v * textScale).rounded() }
 
     static func registerBundledFonts() {
         guard let dir = Bundle.main.resourceURL?.appendingPathComponent("Fonts") else { return }
@@ -28,6 +32,7 @@ enum Theme {
     }
 
     static func font(size: CGFloat, weight: Font.Weight = .regular, mono: Bool = false) -> Font {
+        let size = size * textScale
         if mono {
             return .system(size: size, weight: weight, design: .monospaced)
         }
@@ -40,13 +45,14 @@ enum Theme {
             default: name = "AtkinsonHyperlegibleNext-Regular"
             }
             if NSFont(name: name, size: size) != nil {
-                return .custom(name, size: size)
+                return .custom(name, fixedSize: size)
             }
         }
         return .system(size: size, weight: weight)
     }
 
     static func nsFont(size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
+        let size = size * textScale
         if readableFont {
             let name = weight.rawValue >= NSFont.Weight.semibold.rawValue ? "AtkinsonHyperlegibleNext-Bold" : "AtkinsonHyperlegibleNext-Regular"
             if let f = NSFont(name: name, size: size) { return f }
@@ -121,8 +127,8 @@ enum Theme {
     static let rChip: CGFloat = 999
     static let rSheet: CGFloat = 20
     static let barHeight: CGFloat = 52
-    static let sidebarWidth: CGFloat = 236
-    static let rightWidth: CGFloat = 324
+    static var sidebarWidth: CGFloat { (236 * (1 + (textScale - 1) * 0.4)).rounded() }
+    static var rightWidth: CGFloat { (324 * (1 + (textScale - 1) * 0.6)).rounded() }
     static let baseWindowSize = NSSize(width: 1280, height: 780)
     static let minWindowSize = NSSize(width: 1120, height: 680)
 }
@@ -182,7 +188,7 @@ struct Tag: View {
             .monospacedDigit()
             .lineLimit(1)
             .padding(.horizontal, 8)
-            .frame(height: 18)
+            .frame(minHeight: Theme.s(18))
             .foregroundStyle(fg)
             .background(bg, in: Capsule())
     }
@@ -219,7 +225,7 @@ struct FlatButton: ButtonStyle {
             .lineLimit(1)
             .minimumScaleFactor(0.85)
             .padding(.horizontal, 12)
-            .frame(height: height)
+            .frame(minHeight: Theme.s(height))
             .foregroundStyle(kind == .primary ? Theme.onAccent : Theme.text)
             .background(kind == .primary ? Theme.accent : Theme.ctl, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
             .opacity(c.isPressed ? 0.8 : 1)
@@ -253,7 +259,7 @@ struct Chip: View {
         }
         .font(Theme.font(size: 11, weight: on ? .semibold : .medium))
         .padding(.horizontal, 10)
-        .frame(height: 24)
+        .frame(minHeight: Theme.s(24))
         .foregroundStyle(on ? Theme.onAccent : Theme.text)
         .background(on ? Theme.accent : Theme.ctl, in: Capsule())
     }
@@ -318,7 +324,7 @@ struct Segmented<T: Hashable>: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 26)
+                        .frame(minHeight: Theme.s(26))
                         .foregroundStyle(selection == v ? Theme.onAccent : Theme.text2)
                         .background(selection == v ? Theme.accent : .clear, in: Capsule())
                 }

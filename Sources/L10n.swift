@@ -37,6 +37,8 @@ enum L {
 
     static let table: [Lang: [String: String]] = [
         .fr: [
+            "look.textSize": "Taille du texte",
+            "cuts.autoLangHint": "Moteur Apple : « Auto » suit la langue de l'appli. Choisissez celle du rush si elle diffère.",
             "app.tagline": "Supprime automatiquement les silences, tics de langage et prises ratées sur votre Mac, et exporte une timeline prête pour Final Cut Pro, DaVinci Resolve et Premiere Pro.",
             "about.menu": "À propos de mTRIM",
             "about.version": "Version %@ (%@)",
@@ -185,6 +187,8 @@ enum L {
             "err.whisperModelMissing": "Modèle Whisper introuvable dans Application Support/mTRIM/Models."
         ],
         .en: [
+            "look.textSize": "Text size",
+            "cuts.autoLangHint": "Apple engine: “Auto” follows the app language. Pick the clip’s language if it differs.",
             "app.tagline": "Automatically removes silences, filler words and bad takes locally on your Mac, and exports a ready-to-edit timeline for Final Cut Pro, DaVinci Resolve and Premiere Pro.",
             "about.menu": "About mTRIM",
             "about.version": "Version %@ (%@)",
@@ -333,6 +337,8 @@ enum L {
             "err.whisperModelMissing": "Whisper model not found in Application Support/mTRIM/Models."
         ],
         .es: [
+            "look.textSize": "Tamaño del texto",
+            "cuts.autoLangHint": "Motor Apple: «Auto» sigue el idioma de la app. Elige el del vídeo si es distinto.",
             "app.tagline": "Elimina automáticamente silencios, muletillas y tomas fallidas en tu Mac y exporta una línea de tiempo lista para Final Cut Pro, DaVinci Resolve y Premiere Pro.",
             "about.menu": "Acerca de mTRIM",
             "about.version": "Versión %@ (%@)",
@@ -481,6 +487,8 @@ enum L {
             "err.whisperModelMissing": "No se encontró el modelo Whisper en Application Support/mTRIM/Models."
         ],
         .it: [
+            "look.textSize": "Dimensione del testo",
+            "cuts.autoLangHint": "Motore Apple: «Auto» segue la lingua dell’app. Scegli quella del filmato se è diversa.",
             "app.tagline": "Rimuove automaticamente silenzi, intercalari e ciak sbagliati sul tuo Mac ed esporta una timeline pronta per Final Cut Pro, DaVinci Resolve e Premiere Pro.",
             "about.menu": "Informazioni su mTRIM",
             "about.version": "Versione %@ (%@)",

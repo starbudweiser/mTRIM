@@ -34,7 +34,7 @@ struct RootZoomView: View {
         ZoomedContent(zoom: CGFloat(model.interfaceZoom)) {
             MainView(model: model)
         }
-        .id(model.readableFont) // réactualise la police Atkinson Hyperlegible Next immédiatement
+        .id("\(model.readableFont)-\(model.textScale)") // réactualise police et taille du texte
     }
 }
 
@@ -71,7 +71,7 @@ struct MainView: View {
                         .font(Theme.font(size: 12.5, weight: .semibold))
                         .foregroundStyle(Theme.onAccent)
                         .padding(.horizontal, 14)
-                        .frame(height: 32)
+                        .frame(minHeight: Theme.s(32))
                         .background(Theme.accent, in: Capsule())
                         .padding(.bottom, 18)
                 }
@@ -118,8 +118,8 @@ struct TopBar: View {
             Spacer(minLength: 12).allowsHitTesting(false)
 
             HStack(spacing: 8) {
-                if let d = model.current, d.removedDuration > 0.1 {
-                    Tag(text: L.t("bar.removed", Fmt.time(d.removedDuration, decimals: false), d.removedPercent), kind: .ok)
+                if let d = model.current {
+                    RemovedTag(doc: d).id(d.id)
                 }
                 Button { model.showShortcuts.toggle() } label: {
                     HStack(spacing: 6) { Text(L.t("bar.shortcuts")); KeyCap("⌘/") }
@@ -138,6 +138,15 @@ struct TopBar: View {
         .frame(height: Theme.barHeight)
         .background(WindowDragArea())
         .background(Theme.win)
+    }
+}
+
+private struct RemovedTag: View {
+    @ObservedObject var doc: RushDoc
+    var body: some View {
+        if doc.removedDuration > 0.1 {
+            Tag(text: L.t("bar.removed", Fmt.time(doc.removedDuration, decimals: false), doc.removedPercent), kind: .ok)
+        }
     }
 }
 
@@ -197,7 +206,7 @@ struct RushRow: View {
             Text(doc.info.ext.uppercased())
                 .font(Theme.font(size: 9.5, weight: .bold))
                 .foregroundStyle(Theme.text)
-                .frame(width: 34, height: 34)
+                .frame(width: Theme.s(34), height: Theme.s(34))
                 .background(Theme.ctl, in: RoundedRectangle(cornerRadius: Theme.rControl, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
@@ -352,7 +361,7 @@ struct PlayerCardView: View {
             .foregroundStyle(fg)
             .lineLimit(1)
             .padding(.horizontal, 10)
-            .frame(height: 22)
+            .frame(minHeight: Theme.s(22))
             .background(fill, in: Capsule())
     }
 
@@ -380,6 +389,16 @@ struct TransportBarView: View {
     @ObservedObject var player: PlayerModel
 
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { transport; Spacer(minLength: 8); actions }
+            VStack(spacing: 6) {
+                HStack(spacing: 8) { transport; Spacer(minLength: 0) }
+                HStack(spacing: 8) { Spacer(minLength: 0); actions }
+            }
+        }
+    }
+
+    private var transport: some View {
         HStack(spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(Fmt.time(player.time))
@@ -415,9 +434,12 @@ struct TransportBarView: View {
                     player.seek(doc.duration)
                 }
             }
+        }
+        .fixedSize()
+    }
 
-            Spacer(minLength: 8)
-
+    private var actions: some View {
+        HStack(spacing: 8) {
             Button { model.opts.skipCutsOnPlayback.toggle() } label: {
                 Chip(text: L.t("tr.skip"), on: model.opts.skipCutsOnPlayback)
             }
@@ -433,7 +455,7 @@ struct TransportBarView: View {
             }
             .buttonStyle(FlatButton(height: 32))
         }
-        .frame(height: 36)
+        .fixedSize()
     }
 
     private func iconBtn(_ sym: String, action: @escaping () -> Void) -> some View {
@@ -468,7 +490,47 @@ struct TimelineCardView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    zoomControls
+                    Spacer(minLength: 8)
+                    HStack(spacing: 6) { cutFilters }.fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    zoomControls
+                    FlowChipsLayout(spacing: 6) { cutFilters }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.bottom, 6)
+
+            TimelineRepresentable(doc: doc, player: player) { region in
+                doc.toggleRegion(region, opts: model.opts)
+            }
+            .frame(height: TimelineNSView.totalH)
+
+            FlowChipsLayout(spacing: 12) {
+                legendItem(L.t("key.space"), L.t("key.play"))
+                legendItem("S", L.t("key.skip"))
+                legendItem("K", L.t("key.keep"))
+                legendItem("X", L.t("key.cut"))
+                legendItem("←→", L.t("key.frame"))
+                legendItem("⌘Z", L.t("key.undo"))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+            .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 0.5) }
+            .padding(.top, 8)
+        }
+        .padding(.horizontal, 12)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(Theme.solid, in: RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
+    }
+
+    private var zoomControls: some View {
+        HStack(spacing: 8) {
                 Text(L.t("tl.zoom")).font(Theme.font(size: 11)).foregroundStyle(Theme.text2)
                 FlatSlider(value: zoomBinding).frame(width: 84)
                 Text(String(format: "%.0f×", max(doc.duration / max(doc.viewSpan, 0.1), 1)))
@@ -476,9 +538,10 @@ struct TimelineCardView: View {
                     .monospacedDigit()
                     .foregroundStyle(Theme.text2)
                     .frame(minWidth: 26, alignment: .leading)
+        }
+    }
 
-                Spacer(minLength: 8)
-
+    @ViewBuilder private var cutFilters: some View {
                 Button {
                     model.opts.enableSilences.toggle()
                     model.recomputeCurrent()
@@ -502,33 +565,6 @@ struct TimelineCardView: View {
                     Chip(text: L.t("tl.repetitions", doc.cutCount(.repetition)), on: false, dotColor: Theme.violet)
                         .opacity(model.opts.enableRepetitions ? 1 : 0.45)
                 }.buttonStyle(.plain)
-            }
-            .frame(height: 26)
-            .padding(.bottom, 6)
-
-            TimelineRepresentable(doc: doc, player: player) { region in
-                doc.toggleRegion(region, opts: model.opts)
-            }
-            .frame(height: TimelineNSView.totalH)
-
-            HStack(spacing: 12) {
-                legendItem(L.t("key.space"), L.t("key.play"))
-                legendItem("S", L.t("key.skip"))
-                legendItem("K", L.t("key.keep"))
-                legendItem("X", L.t("key.cut"))
-                legendItem("←→", L.t("key.frame"))
-                legendItem("⌘Z", L.t("key.undo"))
-                Spacer(minLength: 0)
-            }
-            .padding(.top, 8)
-            .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 0.5) }
-            .padding(.top, 8)
-        }
-        .padding(.horizontal, 12)
-        .padding(.top, 10)
-        .padding(.bottom, 8)
-        .background(Theme.solid, in: RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.rCard, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
     }
 
     private func legendItem(_ key: String, _ label: String) -> some View {
@@ -646,7 +682,7 @@ struct CutsTabView: View {
                         Text(sl.shortLabel)
                             .font(Theme.font(size: 10.5, weight: .semibold))
                             .frame(maxWidth: .infinity)
-                            .frame(height: 22)
+                            .frame(minHeight: Theme.s(22))
                             .foregroundStyle(model.opts.speechLang == sl ? Theme.onAccent : Theme.text2)
                             .background(model.opts.speechLang == sl ? Theme.accent : .clear, in: Capsule())
                     }
@@ -656,11 +692,15 @@ struct CutsTabView: View {
             .padding(2)
             .background(Theme.ctl, in: Capsule())
 
+            if model.opts.speechLang == .auto && model.transcriptionEngine == .apple {
+                Text(L.t("cuts.autoLangHint")).font(Theme.font(size: 11)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+            }
+
             // Interrupteur onomatopées / hésitations multilangues
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(L.t("cuts.hesitations")).font(Theme.font(size: 11.5, weight: .medium)).foregroundStyle(Theme.text)
-                    Text("euh · uh · um · erm · hmm · ah · eh · ähm…").font(Theme.font(size: 10.5)).foregroundStyle(Theme.text2).lineLimit(1)
+                    Text("euh · uh · um · erm · hmm · ah · eh · ähm…").font(Theme.font(size: 10.5)).foregroundStyle(Theme.text2)
                 }
                 Spacer(minLength: 4)
                 FlatSwitch(isOn: Binding(
@@ -716,9 +756,9 @@ struct CutsTabView: View {
 
     private func paramRow<SliderView: View>(_ label: String, _ value: String, @ViewBuilder slider: () -> SliderView) -> some View {
         HStack(spacing: 8) {
-            Text(label).font(Theme.font(size: 11.5)).foregroundStyle(Theme.text2).frame(width: 74, alignment: .leading).lineLimit(1)
+            Text(label).font(Theme.font(size: 11.5)).foregroundStyle(Theme.text2).frame(width: Theme.s(74), alignment: .leading).fixedSize(horizontal: false, vertical: true)
             slider()
-            Text(value).font(Theme.font(size: 11.5, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.text).frame(width: 50, alignment: .trailing)
+            Text(value).font(Theme.font(size: 11.5, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.text).frame(width: Theme.s(50), alignment: .trailing)
         }
     }
 }
@@ -749,7 +789,7 @@ struct TextTabView: View {
                     .textFieldStyle(.plain)
                     .font(Theme.font(size: 12))
                     .padding(.horizontal, 10)
-                    .frame(height: 28)
+                    .frame(minHeight: Theme.s(28))
                     .background(Theme.ctl, in: Capsule())
                 Text(L.t("text.hint")).font(Theme.font(size: 11)).foregroundStyle(Theme.text2)
             }
@@ -853,7 +893,7 @@ struct ExportBarView: View {
                         Text(target.shortLabel)
                             .font(Theme.font(size: 11, weight: .semibold))
                             .frame(maxWidth: .infinity)
-                            .frame(height: 24)
+                            .frame(minHeight: Theme.s(24))
                             .foregroundStyle(model.opts.exportTarget == target ? Theme.onAccent : Theme.text2)
                             .background(model.opts.exportTarget == target ? Theme.accent : .clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                     }
@@ -943,7 +983,7 @@ struct ExportSheetOverlay: View {
                 }
             }
             .padding(20)
-            .frame(width: 440)
+            .frame(width: Theme.s(440))
             .background(Theme.solid2, in: RoundedRectangle(cornerRadius: Theme.rSheet, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.rSheet, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
             .shadow(color: .black.opacity(0.32), radius: 22, y: 12)
@@ -982,7 +1022,7 @@ struct ShortcutsOverlay: View {
                 }
             }
             .padding(20)
-            .frame(width: 380)
+            .frame(width: Theme.s(380))
             .background(Theme.solid2, in: RoundedRectangle(cornerRadius: Theme.rSheet, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Theme.rSheet, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
             .shadow(color: .black.opacity(0.32), radius: 22, y: 12)

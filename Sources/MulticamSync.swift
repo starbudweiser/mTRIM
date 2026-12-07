@@ -4,7 +4,7 @@ import Foundation
 
 enum MulticamSync {
     struct SyncResult: Sendable {
-        var offsetSeconds: Double   // décalage à ajouter à la piste pour la caler sur la piste maître
+        var offsetSeconds: Double   // instant dans la piste = instant dans le maître + offsetSeconds
         var confidence: Double      // 0…1
     }
 
@@ -39,7 +39,8 @@ enum MulticamSync {
             }
         }
 
-        let offset = Double(bestLag) * LoudnessProfile.hop
+        // a[i + lag] ≈ b[i] : la piste a démarré `lag` après le maître, donc son temps est en retard d'autant.
+        let offset = -Double(bestLag) * LoudnessProfile.hop
         let conf = min(max(Double(bestScore) * 1.4, 0), 1)
         return SyncResult(offsetSeconds: offset, confidence: conf)
     }

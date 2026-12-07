@@ -63,9 +63,26 @@ enum MTrimEntry {
             let prxml = ExportNLE.makePremiereXML(projectName: "SelfTest", tracks: [track], segments: resolved.kept)
             let tmpOut = FileManager.default.temporaryDirectory.appendingPathComponent("mtrim-selftest-\(UUID().uuidString).mp4")
             let vidRes = await ExportVideo.export(info: info, segments: resolved.kept, outputURL: tmpOut, codec: .h264, cancel: CancelToken(), progress: { _ in })
-            let vidOK = vidRes.status == 0 && FileManager.default.fileExists(atPath: tmpOut.path)
+            let vidOK = resolved.kept.isEmpty || (vidRes.status == 0 && FileManager.default.fileExists(atPath: tmpOut.path))
             try? FileManager.default.removeItem(at: tmpOut)
             ok = prof != nil && fillers.count == 1 && fcpxml.contains("<fcpxml") && prxml.contains("<xmeml") && vidOK
+            // Régressions : restauration d'un silence, sens du décalage multicam, 29,97 ips, timecode.
+            let one = CutPlanner.resolve(duration: 10, silences: [(2, 4)], padding: 0.1, enableSilences: true, fillers: [], enableFillers: true, repetitions: [], enableRepetitions: true, manualCuts: [], keptOverrides: [CutRegion.stableID(.silence, 2)])
+            let env: [Float] = (0 ..< 4000).map { (i: Int) -> Float in
+                let noise: Int = (i * 7919 + (i / 37) * 131) % 97
+                let gain: Float = (i / 53) % 3 == 0 ? 1 : 0.1
+                return Float(noise) / 97 * gain
+            }
+            let late = Array(env.dropFirst(80))
+            let lag = MulticamSync.align(master: LoudnessProfile(frameDB: env, peaks: env, duration: 100), track: LoudnessProfile(frameDB: late, peaks: late, duration: 98)).offsetSeconds
+            let r = ExportNLE.rate(30000.0 / 1001)
+            let restored: Bool = one.regions.first?.keptOverride == true && one.kept.count == 1
+            let synced: Bool = abs(lag + 2) < 0.03
+            let ntscOK: Bool = r.num == 30000 && r.den == 1001 && r.ntsc
+            let tc: Double = MediaInfo.seconds(timecode: "00:10:00;00", fps: 30000.0 / 1001)
+            let checks: Bool = restored && synced && ntscOK && abs(tc - 600) < 0.05
+            print("REGRESSIONS: \(checks ? "OK" : "FAIL") (offset \(lag))")
+            ok = ok && checks
             print("SELFTEST: duration=\(String(format: "%.2f", info.duration))s silences=\(silences.count) kept=\(resolved.kept.count) fcpxml=\(fcpxml.count)B prxml=\(prxml.count)B video=\(vidOK ? "OK" : "FAIL(\(vidRes.err))")")
             sem.signal()
         }
@@ -89,6 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         AppModel.shared.appearance.apply()
 
         UpdateEngine.shared.configure(repo: "mTRIM", lang: { L.lang.rawValue })
+        UpdateEngine.shared.canInstall = { MainActor.assumeIsolated { !AppModel.shared.isBusy } }
         UpdateEngine.shared.start()
 
         buildMenus()

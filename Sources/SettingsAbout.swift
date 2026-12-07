@@ -15,7 +15,7 @@ struct SettingsView: View {
                 tabButton(2, "arrow.triangle.2.circlepath", L.t("set.tab.updates"))
             }
             .padding(.horizontal, 20)
-            .frame(height: 68)
+            .frame(minHeight: Theme.s(68))
             .frame(maxWidth: .infinity)
             .background(Theme.bg)
             .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 0.5) }
@@ -33,9 +33,9 @@ struct SettingsView: View {
                 .padding(20)
             }
         }
-        .frame(width: 620, height: 420)
+        .frame(width: Theme.s(620), height: Theme.s(420))
         .background(Theme.bg)
-        .id(model.readableFont)
+        .id("\(model.readableFont)-\(model.textScale)")
     }
 
     private func tabButton(_ index: Int, _ sym: String, _ title: String) -> some View {
@@ -44,7 +44,7 @@ struct SettingsView: View {
                 Image(systemName: sym).font(.system(size: 16, weight: .medium))
                 Text(title).font(Theme.font(size: 11, weight: tab == index ? .semibold : .regular))
             }
-            .frame(width: 92, height: 50)
+            .frame(minWidth: Theme.s(92), minHeight: Theme.s(50))
             .foregroundStyle(tab == index ? Theme.text : Theme.text2)
             .background(tab == index ? Theme.sel : Color.clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
@@ -62,7 +62,7 @@ struct SettingsView: View {
                     Text(L.t("set.theme")).font(Theme.font(size: 13))
                     Spacer()
                     Segmented(options: [(.light, Appearance.light.title), (.dark, Appearance.dark.title), (.auto, Appearance.auto.title)], selection: $model.appearance)
-                        .frame(width: 220)
+                        .frame(width: Theme.s(220))
                 }
                 Divider().background(Theme.line)
                 settingRow {
@@ -72,6 +72,13 @@ struct SettingsView: View {
                     }
                     Spacer()
                     FlatSwitch(isOn: $model.readableFont)
+                }
+                Divider().background(Theme.line)
+                settingRow {
+                    Text(L.t("look.textSize")).font(Theme.font(size: 13, weight: .medium)).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Segmented(options: [(1.0, "100 %"), (1.15, "115 %"), (1.3, "130 %"), (1.5, "150 %")], selection: $model.textScale)
+                        .frame(width: 300)
                 }
                 Divider().background(Theme.line)
                 settingRow {
@@ -87,10 +94,11 @@ struct SettingsView: View {
                                 AppDelegate.shared?.applyZoom(level)
                             } label: {
                                 Text(InterfaceZoom.label(level))
+                                    .fixedSize()
                                     .font(Theme.font(size: 11, weight: .semibold))
                                     .monospacedDigit()
                                     .padding(.horizontal, 8)
-                                    .frame(height: 24)
+                                    .frame(minHeight: Theme.s(24))
                                     .foregroundStyle(active ? Theme.onAccent : Theme.text2)
                                     .background(active ? Theme.accent : .clear, in: Capsule())
                             }

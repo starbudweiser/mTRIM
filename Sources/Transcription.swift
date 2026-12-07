@@ -448,7 +448,7 @@ enum LocalTranscriber {
             "-m", modelURL.path,
             "-f", wav.path,
             "-l", whisperLang,
-            "-ml", "1",
+            "-ml", "1", "-sow",
             "-oj",
             "-of", outBase.path
         ], cancel: cancel)

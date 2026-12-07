@@ -81,6 +81,7 @@ final class RushDoc: ObservableObject, Identifiable {
     init(info: MediaInfo, index: Int) {
         self.info = info
         self.viewSpan = info.duration
+        self.keptSegments = [KeptSegment(start: 0, end: info.duration)] // rien de coupé avant l'analyse
         self.camRole = info.isAudioOnly ? "Audio" : "Cam \(UnicodeScalar(65 + (index % 26))!)"
         if hasVideo {
             filmstrip.load(url: info.url, duration: info.duration)
@@ -156,27 +157,20 @@ final class RushDoc: ObservableObject, Identifiable {
 
     func toggleRegion(_ region: CutRegion, opts: TrimOptions) {
         snapshotUndo()
-        if region.kind == .silence {
-            // Si on restaure un silence, on le transforme en override via un marqueur ou on le bascule
-            if keptOverrides.contains(region.id) { keptOverrides.remove(region.id) }
-            else { keptOverrides.insert(region.id) }
-        } else {
-            if keptOverrides.contains(region.id) { keptOverrides.remove(region.id) }
-            else { keptOverrides.insert(region.id) }
-        }
+        if keptOverrides.contains(region.id) { keptOverrides.remove(region.id) }
+        else { keptOverrides.insert(region.id) }
         recompute(opts: opts)
     }
 
     func markKeepAt(_ time: Double, opts: TrimOptions) {
-        if let r = regions.first(where: { time >= $0.start && time <= $0.end }) {
-            snapshotUndo()
-            if r.kind == .manual {
-                manualCuts.removeAll { $0.id == r.id }
-            } else {
-                keptOverrides.insert(r.id)
-            }
-            recompute(opts: opts)
+        let hits = regions.filter { !$0.keptOverride && time >= $0.start && time <= $0.end }
+        guard !hits.isEmpty else { return }
+        snapshotUndo()
+        for r in hits {
+            if r.kind == .manual { manualCuts.removeAll { $0.id == r.id } }
+            else { keptOverrides.insert(r.id) }
         }
+        recompute(opts: opts)
     }
 
     func markCutAt(_ time: Double, opts: TrimOptions) {
@@ -215,7 +209,11 @@ final class AppModel: ObservableObject {
 
     @Published var docs: [RushDoc] = []
     @Published var current: RushDoc?
-    @Published var opts = TrimOptions()
+    @Published var opts = TrimOptions() {
+        didSet { optionsChanged(from: oldValue) }
+    }
+    /// Vrai après « Synchroniser les pistes » : les rushes forment un groupe multicam.
+    @Published var multicamSynced = false
     @Published var rightTab: RightTab = .cuts
     @Published var showExportSheet = false
     @Published var showShortcuts = false
@@ -229,6 +227,10 @@ final class AppModel: ObservableObject {
     }
     @Published var readableFont: Bool = UserDefaults.standard.bool(forKey: "mtrim.readableFont") {
         didSet { UserDefaults.standard.set(readableFont, forKey: "mtrim.readableFont"); Theme.readableFont = readableFont }
+    }
+    @Published var textScale: Double = max(1, UserDefaults.standard.double(forKey: "mtrim.textScale")) {
+        willSet { Theme.textScale = CGFloat(newValue) }
+        didSet { UserDefaults.standard.set(textScale, forKey: "mtrim.textScale") }
     }
     @Published var interfaceZoom: Double = {
         let v = UserDefaults.standard.double(forKey: "mtrim.zoom")
@@ -246,6 +248,28 @@ final class AppModel: ObservableObject {
 
     private init() {
         Theme.readableFont = readableFont
+        Theme.textScale = CGFloat(textScale)
+    }
+
+    /// Un réglage de coupe vaut pour tous les rushes, pas seulement celui affiché.
+    private func optionsChanged(from old: TrimOptions) {
+        var o = old
+        o.skipCutsOnPlayback = opts.skipCutsOnPlayback
+        o.exportTarget = opts.exportTarget
+        o.videoCodec = opts.videoCodec
+        o.includeMarkers = opts.includeMarkers
+        o.speechLang = opts.speechLang
+        guard o != opts else { return }
+        let fillersChanged = old.activeFillers != opts.activeFillers || old.enableUniversalHesitations != opts.enableUniversalHesitations
+        for d in docs {
+            if fillersChanged { d.recomputeFillers(opts: opts) } else { d.recompute(opts: opts) }
+        }
+    }
+
+    /// Rien ne doit remplacer l'appli pendant un de ces travaux (mise à jour automatique).
+    var isBusy: Bool {
+        isExporting || isSyncingMulticam || docs.contains { $0.isTranscribing }
+            || WhisperModelManager.shared.isDownloading || WhisperModelManager.shared.isInstallingCLI
     }
 
     func flash(_ message: String) {
@@ -283,6 +307,7 @@ final class AppModel: ObservableObject {
                 doc.isMasterAudio = true
             }
             docs.append(doc)
+            multicamSynced = false
             if current == nil { select(doc) }
             Task {
                 await doc.analyzeLoudness(opts: self.opts)
@@ -301,6 +326,7 @@ final class AppModel: ObservableObject {
     func close(_ doc: RushDoc) {
         doc.cancelTasks()
         docs.removeAll { $0.id == doc.id }
+        multicamSynced = false
         if current?.id == doc.id {
             if let next = docs.first { select(next) } else { current = nil; player.clear() }
         }
@@ -344,6 +370,8 @@ final class AppModel: ObservableObject {
                 }
             }
             isSyncingMulticam = false
+            multicamSynced = true
+            select(master)
             flash(L.t("mc.synced", docs.count))
         }
     }
@@ -354,31 +382,39 @@ final class AppModel: ObservableObject {
     }
 
     func exportCurrent() {
-        guard let doc = current else { return }
+        guard let doc = current, !isExporting else { return }
         let target = opts.exportTarget
+        // Multicam : les coupes viennent de la piste maître et sont reportées sur chaque piste.
+        let group = multicamSynced && docs.count > 1
+        let source = group ? (docs.first(where: \.isMasterAudio) ?? doc) : doc
+        let members: [RushDoc] = group ? docs : [doc]
+        var tracks = members.map { ExportTrackItem(info: $0.info, offsetSeconds: group ? $0.syncOffset : 0, isMasterAudio: group ? $0.isMasterAudio : true) }
+        // La première piste porte la timeline : une caméra plutôt qu'un micro.
+        if let v = tracks.firstIndex(where: { $0.info.video != nil }), v > 0 { tracks.swapAt(0, v) }
+
+        let segments: [KeptSegment]
+        if target == .video {
+            let own = ExportTrackItem(info: doc.info, offsetSeconds: group ? doc.syncOffset : 0, isMasterAudio: true)
+            segments = ExportNLE.covered(source.keptSegments, by: [own]).map {
+                KeptSegment(start: $0.start + own.offsetSeconds, end: $0.end + own.offsetSeconds)
+            }
+        } else {
+            segments = ExportNLE.covered(source.keptSegments, by: tracks)
+        }
+        guard !segments.isEmpty else { flash(L.t("err.noSegments")); return }
+
         let panel = NSSavePanel()
-        let ext = target == .video ? opts.videoCodec.ext : target.fileExtension
+        let ext = target == .video ? (doc.hasVideo ? opts.videoCodec.ext : "wav") : target.fileExtension
         panel.nameFieldStringValue = "\(doc.baseName)_mTRIM.\(ext)"
         panel.directoryURL = doc.info.url.deletingLastPathComponent()
         guard panel.runModal() == .OK, let dest = panel.url else { return }
 
-        let tracks: [ExportTrackItem] = docs.count > 1
-            ? docs.map { ExportTrackItem(info: $0.info, offsetSeconds: $0.syncOffset, isMasterAudio: $0.isMasterAudio) }
-            : [ExportTrackItem(info: doc.info, offsetSeconds: 0, isMasterAudio: true)]
-
         switch target {
-        case .fcp, .resolve:
-            let xml = ExportNLE.makeFCPXML(projectName: doc.baseName + " (mTRIM)", tracks: tracks, segments: doc.keptSegments, includeMarkers: opts.includeMarkers)
-            do {
-                try xml.write(to: dest, atomically: true, encoding: .utf8)
-                flash(L.t("exp.done", dest.lastPathComponent))
-                NSWorkspace.shared.activateFileViewerSelecting([dest])
-            } catch {
-                flash(error.localizedDescription)
-            }
-
-        case .premiere:
-            let xml = ExportNLE.makePremiereXML(projectName: doc.baseName + " (mTRIM)", tracks: tracks, segments: doc.keptSegments)
+        case .fcp, .resolve, .premiere:
+            let name = source.baseName + " (mTRIM)"
+            let xml = target == .premiere
+                ? ExportNLE.makePremiereXML(projectName: name, tracks: tracks, segments: segments)
+                : ExportNLE.makeFCPXML(projectName: name, tracks: tracks, segments: segments, includeMarkers: opts.includeMarkers)
             do {
                 try xml.write(to: dest, atomically: true, encoding: .utf8)
                 flash(L.t("exp.done", dest.lastPathComponent))
@@ -393,7 +429,7 @@ final class AppModel: ObservableObject {
             let token = CancelToken()
             exportCancel = token
             Task {
-                let res = await ExportVideo.export(info: doc.info, segments: doc.keptSegments, outputURL: dest, codec: opts.videoCodec, cancel: token) { p in
+                let res = await ExportVideo.export(info: doc.info, segments: segments, outputURL: dest, codec: doc.hasVideo ? opts.videoCodec : .audioOnly, cancel: token) { p in
                     Task { @MainActor in self.exportProgress = p }
                 }
                 self.isExporting = false

@@ -26,6 +26,14 @@ struct CutRegion: Identifiable, Sendable, Equatable {
     }
 
     var duration: Double { max(0, end - start) }
+
+    /// Identifiant reproductible (nature + début) : un passage restauré le reste quand on recalcule.
+    static func stableID(_ kind: CutKind, _ start: Double) -> UUID {
+        let k = UInt8(CutKind.allCases.firstIndex(of: kind) ?? 0)
+        let v = UInt64(max(0, (start * 1000).rounded()))
+        let b = (0 ..< 8).map { UInt8(truncatingIfNeeded: v >> (8 * $0)) }
+        return UUID(uuid: (0x6D, 0x54, k, 0, 0, 0, 0x40, 0, b[7], b[6], b[5], b[4], b[3], b[2], b[1], b[0]))
+    }
 }
 
 struct KeptSegment: Identifiable, Sendable, Equatable {
@@ -141,13 +149,13 @@ enum Detectors {
                 let w1 = normalize(words[i + 1].text)
                 let pair = "\(w0) \(w1)"
                 if doubles.contains(pair), words[i + 1].start - words[i].end < 0.45 {
-                    cuts.append(CutRegion(start: words[i].start, end: words[i + 1].end, kind: .filler, label: "\(words[i].text) \(words[i + 1].text)"))
+                    cuts.append(CutRegion(id: CutRegion.stableID(.filler, words[i].start), start: words[i].start, end: words[i + 1].end, kind: .filler, label: "\(words[i].text) \(words[i + 1].text)"))
                     i += 2
                     continue
                 }
             }
             if singles.contains(w0) || (includeUniversalHesitations && isUniversalHesitation(w0)) {
-                cuts.append(CutRegion(start: words[i].start, end: words[i].end, kind: .filler, label: words[i].text))
+                cuts.append(CutRegion(id: CutRegion.stableID(.filler, words[i].start), start: words[i].start, end: words[i].end, kind: .filler, label: words[i].text))
             }
             i += 1
         }
@@ -196,7 +204,7 @@ enum Detectors {
                             (prefixLen >= 3 && matches >= 2)
             if isRestart {
                 let snippet = a.words.prefix(5).map(\.text).joined(separator: " ") + "…"
-                cuts.append(CutRegion(start: a.start, end: a.end, kind: .repetition, label: snippet))
+                cuts.append(CutRegion(id: CutRegion.stableID(.repetition, a.start), start: a.start, end: a.end, kind: .repetition, label: snippet))
             }
         }
         return cuts
@@ -226,7 +234,8 @@ enum CutPlanner {
                 let a = s.start <= 0.05 ? 0 : s.start + padding
                 let b = s.end >= duration - 0.05 ? duration : s.end - padding
                 if b - a >= 0.06 {
-                    allRegions.append(CutRegion(start: max(0, a), end: min(duration, b), kind: .silence, label: Fmt.sec(b - a)))
+                    let id = CutRegion.stableID(.silence, s.start)
+                    allRegions.append(CutRegion(id: id, start: max(0, a), end: min(duration, b), kind: .silence, label: Fmt.sec(b - a), keptOverride: keptOverrides.contains(id)))
                 }
             }
         }
@@ -271,10 +280,6 @@ enum CutPlanner {
         if duration - cursor >= 0.05 {
             kept.append(KeptSegment(start: cursor, end: duration))
         }
-        if kept.isEmpty {
-            kept = [KeptSegment(start: 0, end: duration)]
-        }
-
         return (allRegions.sorted { $0.start < $1.start }, kept)
     }
 }

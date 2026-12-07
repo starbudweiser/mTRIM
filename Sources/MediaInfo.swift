@@ -23,6 +23,7 @@ struct MediaInfo: Sendable {
     var bitrate: Double
     var format: String
     var streams: [StreamInfo]
+    var timecode = ""   // timecode de départ du fichier (« HH:MM:SS:II », « ; » en drop-frame)
 
     var video: StreamInfo? { streams.first { $0.kind == "video" && !$0.cover } }
     var audio: StreamInfo? { streams.first { $0.kind == "audio" } }
@@ -31,6 +32,21 @@ struct MediaInfo: Sendable {
     var fps: Double {
         let f = video?.fps ?? 25.0
         return f > 1 ? f : 25.0
+    }
+
+    /// Timecode de départ converti en secondes réelles.
+    var startTimecode: Double { MediaInfo.seconds(timecode: timecode, fps: fps) }
+
+    static func seconds(timecode: String, fps: Double) -> Double {
+        let p = timecode.split(whereSeparator: { ":;.".contains($0) }).compactMap { Int($0) }
+        guard p.count == 4, fps > 1 else { return 0 }
+        let nominal = Int(fps.rounded())
+        var frames = (p[0] * 3600 + p[1] * 60 + p[2]) * nominal + p[3]
+        if timecode.contains(";") {
+            let minutes = p[0] * 60 + p[1]
+            frames -= (nominal / 15) * (minutes - minutes / 10)
+        }
+        return Double(frames) / fps
     }
 
     static func codecName(_ c: String) -> String {
@@ -99,6 +115,8 @@ enum Probe {
             duration = (root["streams"] as? [[String: Any]] ?? []).map { num($0["duration"]) }.max() ?? 0
         }
         guard duration > 0 else { return nil }
+        let tagSets = [fmt["tags"]] + (root["streams"] as? [[String: Any]] ?? []).map { $0["tags"] }
+        let timecode = tagSets.compactMap { ($0 as? [String: Any])?["timecode"] as? String }.first ?? ""
         let fileSize = Int64(num(fmt["size"]))
         return MediaInfo(
             url: url,
@@ -106,7 +124,8 @@ enum Probe {
             size: fileSize > 0 ? fileSize : ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0),
             bitrate: num(fmt["bit_rate"]),
             format: fmt["format_name"] as? String ?? "",
-            streams: streams
+            streams: streams,
+            timecode: timecode
         )
     }
 }

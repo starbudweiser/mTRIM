@@ -51,14 +51,18 @@ swiftc $OPT -swift-version 5 -parse-as-library -target arm64-apple-macos14.0 \
   -framework AppKit -framework SwiftUI -framework AVFoundation -framework Speech -framework Accelerate -framework CoreText \
   -o "$APP/Contents/MacOS/mTRIM" Sources/*.swift
 
-# Embarque ffmpeg / ffprobe s'ils sont disponibles dans le cache mSLICE ou Homebrew
+# ffmpeg / ffprobe LGPL statiques (script de mSLICE, sources locales) : jamais ceux de Homebrew,
+# liés à des bibliothèques absentes des autres Mac.
+"/Volumes/OWC 6To/TAF/DEV/APPLICATIONS/mSLICE/ffmpeg/build_ffmpeg.sh"
 for bin in ffmpeg ffprobe; do
-  if [ -x "$HOME/Library/Caches/mSLICE-ffmpeg/out/bin/$bin" ]; then
-    cp "$HOME/Library/Caches/mSLICE-ffmpeg/out/bin/$bin" "$APP/Contents/Helpers/$bin"
-  elif [ -x "/opt/homebrew/bin/$bin" ]; then
-    cp "/opt/homebrew/bin/$bin" "$APP/Contents/Helpers/$bin"
+  cp "$HOME/Library/Caches/mSLICE-ffmpeg/out/bin/$bin" "$APP/Contents/Helpers/$bin"
+  if otool -L "$APP/Contents/Helpers/$bin" | tail -n +2 | grep -qvE '^[[:space:]]+(/usr/lib/|/System/)'; then
+    echo "$bin dépend de bibliothèques hors macOS : build refusé." >&2
+    exit 1
   fi
 done
+mkdir -p "$APP/Contents/Resources/Licenses"
+cp licenses/* LICENSE THIRD_PARTY_LICENSES.md "$APP/Contents/Resources/Licenses/"
 
 sed -e "s/__ID__/$ID/g" -e "s/__NAME__/$NAME/g" -e "s/__VERSION__/$VERSION/g" -e "s/__BUILD__/$BUILD/g" Resources/Info.plist > "$APP/Contents/Info.plist"
 cp Resources/Fonts/* "$APP/Contents/Resources/Fonts/" 2>/dev/null || true
