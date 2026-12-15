@@ -29,19 +29,19 @@ if [ -z "${PUBLISH_ONLY:-}" ]; then
   SHA="$(awk '{print $1}' "$ZIP.sha256")"
   cat > "$OUT/notes.md" <<EOF
 <!-- notes:fr -->
-mTRIM $VERSION: ffmpeg est maintenant inclus dans l'application : les versions précédentes ne pouvaient pas ouvrir de fichier sur un Mac sans Homebrew. Multicam : le décalage entre pistes est appliqué dans le bon sens. Un silence coupé peut de nouveau être restauré. Les exports gèrent le 29,97 i/s et le timecode de départ des rushes. Nouveau réglage « Taille du texte » (100 à 150 %). La mise à jour attend la fin d'un export ou d'une transcription.
+mTRIM $VERSION : nouvel accent ambre et nouvelle icône, communs à mTRIM, mSOUND, mSLICE et mSNAP.
 
 SHA-256: \`$SHA\`
 <!-- notes:en -->
-mTRIM $VERSION: ffmpeg now ships inside the app: earlier versions could not open any file on a Mac without Homebrew. Multicam: the offset between tracks is applied in the right direction. A cut silence can be restored again. Exports handle 29.97 fps and the clips' start timecode. New “Text size” setting (100 to 150%). Updates wait until an export or transcription has finished.
+mTRIM $VERSION: new amber accent colour and a new icon, shared with mTRIM, mSOUND, mSLICE and mSNAP.
 
 SHA-256: \`$SHA\`
 <!-- notes:es -->
-mTRIM $VERSION: ffmpeg ahora va incluido en la app: las versiones anteriores no podían abrir archivos en un Mac sin Homebrew. Multicámara: el desfase entre pistas se aplica en el sentido correcto. Un silencio cortado se puede volver a restaurar. Las exportaciones admiten 29,97 fps y el código de tiempo inicial. Nuevo ajuste «Tamaño del texto» (100 a 150 %). La actualización espera a que termine la exportación o la transcripción.
+mTRIM $VERSION: nuevo color de acento ámbar y nuevo icono, compartidos con mTRIM, mSOUND, mSLICE y mSNAP.
 
 SHA-256: \`$SHA\`
 <!-- notes:it -->
-mTRIM $VERSION: ffmpeg ora è incluso nell’app: le versioni precedenti non potevano aprire file su un Mac senza Homebrew. Multicam: lo scarto tra le tracce è applicato nel verso giusto. Un silenzio tagliato si può di nuovo ripristinare. Le esportazioni gestiscono 29,97 fps e il timecode iniziale. Nuova impostazione «Dimensione del testo» (100-150%). L’aggiornamento attende la fine di un’esportazione o trascrizione.
+mTRIM $VERSION: nuovo colore d'accento ambra e nuova icona, in comune con mTRIM, mSOUND, mSLICE e mSNAP.
 
 SHA-256: \`$SHA\`
 EOF
