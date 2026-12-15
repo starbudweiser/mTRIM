@@ -88,8 +88,8 @@ enum Theme {
     static let text2NS = dyn(0x98989f, 0x5c533d)
 
     // Palette pastel sur surfaces Flat Mat (sombre #131316 / clair sable #ece3d0), contraste ≥ 4,5:1
-    static let accentNS = dyn(0x8ec5ff, 0x3b6ea5)       // bleu pastel / ardoise douce en clair
-    static let onAccentNS = dyn(0x111722, 0xffffff)
+    static let accentNS = dyn(0xE8A257, 0x8A5316)       // ambre commun à mTRIM, mSOUND, mSLICE et mSNAP (fond des icônes) ; 8,6:1 sur le sombre, 5,6:1 sur la carte claire
+    static let onAccentNS = dyn(0x1C1408, 0xffffff)
     static let brandNS = dyn(0xf6b08c, 0xc96f45)        // pêche pastel (marque « m »)
     static let segNS = dyn(0xf6b08c, 0xc96f45)          // pêche pastel (forme d'onde gardée)
 
