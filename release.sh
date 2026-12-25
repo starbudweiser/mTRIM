@@ -29,19 +29,19 @@ if [ -z "${PUBLISH_ONLY:-}" ]; then
   SHA="$(awk '{print $1}' "$ZIP.sha256")"
   cat > "$OUT/notes.md" <<EOF
 <!-- notes:fr -->
-mTRIM $VERSION : nouvel accent ambre et nouvelle icône, communs à mTRIM, mSOUND, mSLICE et mSNAP.
+mTRIM $VERSION : « Synchroniser les pistes » (multicam) ne fait plus planter l'appli. Textes crème en thème sombre et installation des mises à jour renforcée.
 
 SHA-256: \`$SHA\`
 <!-- notes:en -->
-mTRIM $VERSION: new amber accent colour and a new icon, shared with mTRIM, mSOUND, mSLICE and mSNAP.
+mTRIM $VERSION: “Sync tracks” (multicam) no longer crashes the app. Cream text in the dark theme and a more robust update installation.
 
 SHA-256: \`$SHA\`
 <!-- notes:es -->
-mTRIM $VERSION: nuevo color de acento ámbar y nuevo icono, compartidos con mTRIM, mSOUND, mSLICE y mSNAP.
+mTRIM $VERSION: «Sincronizar pistas» (multicámara) ya no cierra la app. Texto crema en el tema oscuro e instalación de actualizaciones más robusta.
 
 SHA-256: \`$SHA\`
 <!-- notes:it -->
-mTRIM $VERSION: nuovo colore d'accento ambra e nuova icona, in comune con mTRIM, mSOUND, mSLICE e mSNAP.
+mTRIM $VERSION: «Sincronizza tracce» (multicamera) non chiude più l'app. Testo color crema nel tema scuro e installazione degli aggiornamenti più solida.
 
 SHA-256: \`$SHA\`
 EOF
