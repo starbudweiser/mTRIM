@@ -10,6 +10,13 @@ final class TimelineNSView: NSView {
     static let gap: CGFloat = 4
     static let totalH: CGFloat = rulerH + gap + filmH + gap + waveH
 
+    // Polices gardées en vie pendant toute la session. Recréées à chaque mouvement de la tête de lecture puis
+    // libérées, elles restaient dans le cache d'attributs de texte d'AppKit avec une valeur vide : plantage
+    // « attempt to insert nil object » dans sizeWithAttributes (synchronisation multicam).
+    private static let bubbleFont = NSFont.monospacedSystemFont(ofSize: 10, weight: .bold)
+    private static let bubbleMeasureFont = NSFont.monospacedSystemFont(ofSize: 10, weight: .semibold)
+    private static let rulerFont = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+
     var doc: RushDoc? { didSet { bind() } }
     var player: PlayerModel? { didSet { bind() } }
     var onToggleCut: ((CutRegion) -> Void)?
@@ -30,7 +37,7 @@ final class TimelineNSView: NSView {
         playLayer.backgroundColor = Theme.textNS.cgColor
         playLayer.zPosition = 10
         bubble.fontSize = 10
-        bubble.font = NSFont.monospacedSystemFont(ofSize: 10, weight: .bold)
+        bubble.font = Self.bubbleFont
         bubble.alignmentMode = .center
         bubble.foregroundColor = Theme.bgNS.cgColor
         bubble.backgroundColor = Theme.textNS.cgColor
@@ -77,7 +84,7 @@ final class TimelineNSView: NSView {
         playLayer.frame = CGRect(x: px - 1, y: Self.rulerH, width: 2, height: max(bounds.height - Self.rulerH, 0))
         let label = Fmt.time(t) as NSString
         bubble.string = label
-        let w = label.size(withAttributes: [.font: NSFont.monospacedSystemFont(ofSize: 10, weight: .semibold)]).width + 10
+        let w = label.size(withAttributes: [.font: Self.bubbleMeasureFont]).width + 10
         bubble.frame = CGRect(x: min(max(px - w / 2, 0), max(0, bounds.width - w)), y: 3, width: w, height: 15)
         let visible = px >= -1 && px <= bounds.width + 1
         playLayer.isHidden = !visible
@@ -107,7 +114,7 @@ final class TimelineNSView: NSView {
         // 1. Règle temporelle
         let step = niceStep(pps)
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular),
+            .font: Self.rulerFont,
             .foregroundColor: Theme.text2NS
         ]
         ctx.setFillColor(Theme.lineNS.cgColor)
